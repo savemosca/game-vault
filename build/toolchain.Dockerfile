@@ -4,7 +4,7 @@
 # Versions are pinned here; change one and `task toolchain` rebuilds the image (its tag is a hash
 # of this file).
 
-ARG GO_VERSION=1.26.8
+ARG GO_VERSION=1.26.12
 ARG NODE_VERSION=24
 
 FROM node:${NODE_VERSION}-bookworm-slim AS node
