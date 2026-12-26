@@ -114,7 +114,7 @@ type options struct {
 	version string
 	sending bool
 
-	newPlugins func() (Plugins, error)
+	newPlugins func(*slog.Logger) (Plugins, error)
 	startJobs  func(*App)
 }
 
@@ -151,8 +151,9 @@ func WithSending(on bool) Option { return func(o *options) { o.sending = on } }
 
 // WithUserVaults lets users other than the owner in, each with a vault of their own. Every vault gets its
 // own plugins, because they keep store sessions in memory, and startJobs is called with each one once
-// it is open. Without it only the main vault is served.
-func WithUserVaults(newPlugins func() (Plugins, error), startJobs func(*App)) Option {
+// it is open. Their requests reach only public addresses (tlspolicy.PublicOnly): startJobs must mark
+// its context too. Without it only the main vault is served.
+func WithUserVaults(newPlugins func(*slog.Logger) (Plugins, error), startJobs func(*App)) Option {
 	return func(o *options) { o.newPlugins, o.startJobs = newPlugins, startJobs }
 }
 

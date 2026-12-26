@@ -92,11 +92,32 @@ func TestUsers(t *testing.T) {
 		assert.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
 	})
 
-	t.Run("a trusted network without signing in is the owner's", func(t *testing.T) {
-		res, err := c.games.ListGames(ctx, connect.NewRequest(&pb.ListGamesRequest{}))
-		require.NoError(t, err)
-		require.Len(t, res.Msg.Games, 1)
-		assert.Equal(t, "Admins Game", res.Msg.Games[0].Title)
+	t.Run("a trusted network no longer replaces signing in", func(t *testing.T) {
+		_, err := c.games.ListGames(ctx, connect.NewRequest(&pb.ListGamesRequest{}))
+		assert.Equal(t, connect.CodeUnauthenticated, connect.CodeOf(err))
+	})
+
+	t.Run("only the owner can have a password besides single sign-on", func(t *testing.T) {
+		set := func(b ssoBrowser) error {
+			_, err := gamevaultv1connect.NewAuthServiceClient(b.Client, c.baseURL).ChangePassword(ctx, connect.NewRequest(&pb.ChangePasswordRequest{
+				NewPassword: "correct horse",
+			}))
+
+			return err
+		}
+
+		assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(set(user)))
+		require.NoError(t, set(admin))
+
+		admin = signIn(t, idp, c.baseURL, "admin", "admins") // a new password closes the sessions
+	})
+
+	t.Run("a standard user is not told the server's folders", func(t *testing.T) {
+		for _, b := range []ssoBrowser{user, admin} {
+			res, err := gamevaultv1connect.NewSystemServiceClient(b.Client, c.baseURL).GetStatus(ctx, connect.NewRequest(&pb.GetStatusRequest{}))
+			require.NoError(t, err)
+			assert.Equal(t, b == admin, res.Msg.ConfigDir != "")
+		}
 	})
 
 	t.Run("the server's settings and logs are for administrators", func(t *testing.T) {

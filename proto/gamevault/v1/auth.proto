@@ -89,6 +89,8 @@ message GetAuthSettingsResponse {
   // Whether the user has a password. One created by single sign-on has none until it is set, and
   // ChangePassword then needs no current_password.
   bool has_password = 7;
+  // The user signs in with single sign-on and cannot have a password.
+  bool sso_only = 8;
 }
 
 message UpdateAuthSettingsRequest {

@@ -685,7 +685,9 @@ type GetAuthSettingsResponse struct {
 	ClientInTrustedNetworks bool   `protobuf:"varint,6,opt,name=client_in_trusted_networks,json=clientInTrustedNetworks,proto3" json:"client_in_trusted_networks,omitempty"`
 	// Whether the user has a password. One created by single sign-on has none until it is set, and
 	// ChangePassword then needs no current_password.
-	HasPassword   bool `protobuf:"varint,7,opt,name=has_password,json=hasPassword,proto3" json:"has_password,omitempty"`
+	HasPassword bool `protobuf:"varint,7,opt,name=has_password,json=hasPassword,proto3" json:"has_password,omitempty"`
+	// The user signs in with single sign-on and cannot have a password.
+	SsoOnly       bool `protobuf:"varint,8,opt,name=sso_only,json=ssoOnly,proto3" json:"sso_only,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -758,6 +760,13 @@ func (x *GetAuthSettingsResponse) GetClientInTrustedNetworks() bool {
 func (x *GetAuthSettingsResponse) GetHasPassword() bool {
 	if x != nil {
 		return x.HasPassword
+	}
+	return false
+}
+
+func (x *GetAuthSettingsResponse) GetSsoOnly() bool {
+	if x != nil {
+		return x.SsoOnly
 	}
 	return false
 }
@@ -1218,14 +1227,15 @@ const file_gamevault_v1_auth_proto_rawDesc = "" +
 	"\x10current_password\x18\x02 \x01(\tR\x0fcurrentPassword\x12!\n" +
 	"\fnew_password\x18\x03 \x01(\tR\vnewPassword\"\x18\n" +
 	"\x16ChangePasswordResponse\"\x18\n" +
-	"\x16GetAuthSettingsRequest\"\x8f\x02\n" +
+	"\x16GetAuthSettingsRequest\"\xaa\x02\n" +
 	"\x17GetAuthSettingsResponse\x126\n" +
 	"\bsettings\x18\x01 \x01(\v2\x1a.gamevault.v1.AuthSettingsR\bsettings\x12\x19\n" +
 	"\bhas_user\x18\x03 \x01(\bR\ahasUser\x12\x1a\n" +
 	"\busername\x18\x04 \x01(\tR\busername\x12%\n" +
 	"\x0eclient_address\x18\x05 \x01(\tR\rclientAddress\x12;\n" +
 	"\x1aclient_in_trusted_networks\x18\x06 \x01(\bR\x17clientInTrustedNetworks\x12!\n" +
-	"\fhas_password\x18\a \x01(\bR\vhasPassword\"S\n" +
+	"\fhas_password\x18\a \x01(\bR\vhasPassword\x12\x19\n" +
+	"\bsso_only\x18\b \x01(\bR\assoOnly\"S\n" +
 	"\x19UpdateAuthSettingsRequest\x126\n" +
 	"\bsettings\x18\x01 \x01(\v2\x1a.gamevault.v1.AuthSettingsR\bsettings\"T\n" +
 	"\x1aUpdateAuthSettingsResponse\x126\n" +

@@ -44,14 +44,19 @@ func (h *SystemHandler) GetStatus(ctx context.Context, _ *connect.Request[pb.Get
 		return nil, toConnectError(err)
 	}
 
-	return connect.NewResponse(&pb.GetStatusResponse{
-		Version:      st.Version,
-		ConfigDir:    st.ConfigDir,
-		DatabasePath: st.DatabasePath,
-		StartedAt:    ts(st.StartedAt),
-		GameCount:    int32(st.GameCount),
-		CopyCount:    int32(st.CopyCount),
-	}), nil
+	out := &pb.GetStatusResponse{
+		Version:   st.Version,
+		StartedAt: ts(st.StartedAt),
+		GameCount: int32(st.GameCount),
+		CopyCount: int32(st.CopyCount),
+	}
+
+	// Where things are on the server is only of use to who runs it.
+	if p, ok := principalFrom(ctx); ok && p.Admin {
+		out.ConfigDir, out.DatabasePath = st.ConfigDir, st.DatabasePath
+	}
+
+	return connect.NewResponse(out), nil
 }
 
 // ListBackups lists the database backups and the size of the photo store they share.

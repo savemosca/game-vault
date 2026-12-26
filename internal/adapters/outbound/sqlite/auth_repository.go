@@ -111,12 +111,18 @@ func (r *AuthRepository) Session(ctx context.Context, tokenHash string) (auth.Se
 	return s, err
 }
 
-// SaveSession inserts or updates a session.
+// SaveSession inserts a session.
 func (r *AuthRepository) SaveSession(ctx context.Context, s auth.Session) error {
 	_, err := r.db.conn(ctx).ExecContext(ctx, `INSERT INTO sessions (token_hash, user_id, created_at, expires_at, last_seen_at, user_agent)
-		VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(token_hash) DO UPDATE SET last_seen_at = excluded.last_seen_at, expires_at = excluded.expires_at`,
+		VALUES (?, ?, ?, ?, ?, ?)`,
 		s.TokenHash, s.UserID, formatTime(s.CreatedAt), formatTime(s.ExpiresAt), formatTime(s.LastSeenAt), s.UserAgent)
 
+	return err
+}
+
+// TouchSession records when a session was last used.
+func (r *AuthRepository) TouchSession(ctx context.Context, tokenHash string, at time.Time) error {
+	_, err := r.db.conn(ctx).ExecContext(ctx, `UPDATE sessions SET last_seen_at = ? WHERE token_hash = ?`, formatTime(at), tokenHash)
 	return err
 }
 

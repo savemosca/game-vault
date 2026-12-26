@@ -13,6 +13,7 @@ import (
 
 	"gamevault/internal/adapters/inbound/rpc"
 	"gamevault/internal/adapters/outbound/sqlite"
+	"gamevault/internal/adapters/outbound/tlspolicy"
 	"gamevault/internal/application/auth"
 	"gamevault/internal/config"
 	domainauth "gamevault/internal/domain/auth"
@@ -84,7 +85,7 @@ func (v *vaults) build(ctx context.Context, vault string) (openVault, error) {
 
 	o := v.opts
 
-	plugins, err := o.newPlugins()
+	plugins, err := o.newPlugins(log)
 	if err != nil {
 		return openVault{}, err
 	}
@@ -102,7 +103,10 @@ func (v *vaults) build(ctx context.Context, vault string) (openVault, error) {
 		return openVault{}, err
 	}
 
-	app.Handler = rpc.NewVaultHandler(handlers, log)
+	vaultHandler := rpc.NewVaultHandler(handlers, log)
+	app.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		vaultHandler.ServeHTTP(w, r.WithContext(tlspolicy.PublicOnly(r.Context())))
+	})
 
 	if o.startJobs != nil {
 		o.startJobs(app)

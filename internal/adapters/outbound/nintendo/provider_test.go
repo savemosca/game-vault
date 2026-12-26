@@ -31,19 +31,20 @@ type fakeNintendo struct {
 	codeUsed    bool
 	signedOut   bool
 	down        bool   // every endpoint answers 503
+	tokenDown   bool   // only the ID token's does
 	cardsError  string // the "extensions" of the card list's error
 	rejectFirst bool   // the first ID token is refused before its time
 	issued      int
 }
 
 func idToken(n int) string {
-	return "h." + base64.RawURLEncoding.EncodeToString(fmt.Appendf(nil, `{"country":"GB","n":%d}`, n)) + ".s"
+	return "h." + base64.RawURLEncoding.EncodeToString(fmt.Appendf(nil, `{"country":"GB","sub":"me","n":%d}`, n)) + ".s"
 }
 
 func (f *fakeNintendo) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	refuse := func() { http.Error(w, `{"error":"invalid_grant"}`, http.StatusBadRequest) }
 
-	if f.down {
+	if f.down || f.tokenDown && r.URL.Path == "/api/token" {
 		w.WriteHeader(http.StatusServiceUnavailable)
 		return
 	}
@@ -184,6 +185,18 @@ func TestProvider_signIn(t *testing.T) {
 		})
 	}
 
+	t.Run("GIVEN trouble right after the link is spent THEN the session is kept and used later", func(t *testing.T) {
+		p, f := newFake(t)
+		f.tokenDown = true
+
+		out, err := p.Prepare(ctx, schema.Settings{settingLink: goodLink})
+		require.NoError(t, err)
+
+		f.tokenDown = false
+
+		assert.NoError(t, p.Test(ctx, out))
+	})
+
 	t.Run("GIVEN Nintendo is down THEN the link is not blamed", func(t *testing.T) {
 		p, f := newFake(t)
 		f.down = true
@@ -206,7 +219,9 @@ func TestProvider_fetch(t *testing.T) {
 			`{"applicationId":"0400B","applicationName":"Apple Quest","ownerNaId":"me","userNaId":"me","hasReleasedApplication":true,"hasReleasedOunceApplication":true}`,
 			`{"applicationId":"0100C","applicationName":"Cartridge Game","hasReleasedApplication":false}`,
 			`{"applicationId":"0100D","applicationName":"Borrowed Game","ownerNaId":"family","userNaId":"me","hasReleasedApplication":true}`,
-			`{"applicationId":"0100E","applicationName":"Lent Game","isLending":true,"hasReleasedApplication":true}`,
+			`{"applicationId":"0100E","applicationName":"Unknown Loan","isLending":true,"hasReleasedApplication":true}`,
+			`{"applicationId":"0100G","applicationName":"Lent Game","ownerNaId":"me","userNaId":"family","isLending":true,"hasReleasedApplication":true}`,
+			`{"applicationId":"0400H","applicationName":"New Game","hasReleasedOunceApplication":true}`,
 		}
 		f.hidden = []string{`{"applicationId":"0100F","applicationName":"Hidden Game","hasReleasedApplication":true}`}
 
@@ -223,6 +238,8 @@ func TestProvider_fetch(t *testing.T) {
 			assert.Equal(t, map[string]string{
 				"Apple Quest":  game.SystemSwitch2,
 				"Hidden Game":  game.SystemSwitch,
+				"Lent Game":    game.SystemSwitch,
+				"New Game":     game.SystemSwitch2,
 				"Zebra Racing": game.SystemSwitch,
 			}, got)
 		})

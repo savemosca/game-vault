@@ -231,7 +231,12 @@ func (s *Service) Authenticate(ctx context.Context, r auth.Request) (auth.Princi
 		return auth.Principal{}, err
 	}
 
-	if settings.Authentication == auth.AuthTrustedNetworks && settings.Trusts(r) {
+	trusted, err := s.trusts(ctx, settings, r)
+	if err != nil {
+		return auth.Principal{}, err
+	}
+
+	if trusted && settings.Authentication == auth.AuthTrustedNetworks {
 		return auth.Principal{
 			Method: auth.MethodTrusted,
 			Name:   "trusted network",
@@ -262,7 +267,7 @@ func (s *Service) fromSession(ctx context.Context, r auth.Request) (auth.Princip
 
 	if now.Sub(sess.LastSeenAt) > touchEvery {
 		sess.LastSeenAt = now
-		if err := s.repo.SaveSession(ctx, sess); err != nil {
+		if err := s.repo.TouchSession(ctx, sess.TokenHash, now); err != nil {
 			s.log.Warn("touching session", "error", err)
 		}
 	}
@@ -290,6 +295,28 @@ func (s *Service) hasOwner(ctx context.Context) (bool, error) {
 	return err == nil, err
 }
 
+// trusts reports whether the request comes from a trusted network, which only counts while the owner is
+// the only user. Being on a network does not tell users apart: anyone else there would be taken for the
+// owner, and so would a request that Game Vault makes to itself for another user.
+func (s *Service) trusts(ctx context.Context, settings auth.Settings, r auth.Request) (bool, error) {
+	if !settings.Trusts(r) {
+		return false, nil
+	}
+
+	users, err := s.repo.Users(ctx)
+	if err != nil {
+		return false, err
+	}
+
+	return !slices.ContainsFunc(users, func(u auth.User) bool { return u.Vault != auth.MainVault }), nil
+}
+
+// ssoOnly reports whether the user must sign in with single sign-on: a password would outlive what the
+// provider says of them (their groups, their account). The owner may have one, to get in without it.
+func (s *Service) ssoOnly(u auth.User) bool {
+	return s.sso != nil && u.SSOID != "" && u.Vault != auth.MainVault
+}
+
 // Users returns every user, oldest first.
 func (s *Service) Users(ctx context.Context) ([]auth.User, error) { return s.repo.Users(ctx) }
 
@@ -299,7 +326,7 @@ func (s *Service) trusted(ctx context.Context, r auth.Request) (bool, error) {
 		return false, err
 	}
 
-	return settings.Trusts(r), nil
+	return s.trusts(ctx, settings, r)
 }
 
 // Status reports who the caller is and whether first-time setup is possible.
@@ -392,8 +419,10 @@ func (s *Service) Login(ctx context.Context, r auth.Request, username, password 
 
 	u, err := s.repo.UserByUsername(ctx, username)
 
-	ok := err == nil && u.HasPassword() && s.hash.Verify(u.PasswordHash, password)
-	if errors.Is(err, auth.ErrNotFound) || (err == nil && !u.HasPassword()) {
+	usable := err == nil && u.HasPassword() && !s.ssoOnly(u)
+
+	ok := usable && s.hash.Verify(u.PasswordHash, password)
+	if errors.Is(err, auth.ErrNotFound) || (err == nil && !usable) {
 		s.hash.Verify(s.dummyHash, password)
 	} else if err != nil {
 		return "", auth.Principal{}, err
@@ -511,6 +540,15 @@ func (s *Service) AuthenticateToken(ctx context.Context, r auth.Request, secret 
 		return auth.Principal{}, err
 	}
 
+	// A token does not outlive its user.
+	if t.Vault != auth.MainVault {
+		if _, err := s.repo.UserByID(ctx, t.Vault); errors.Is(err, auth.ErrNotFound) {
+			return auth.Principal{}, auth.ErrUnauthenticated
+		} else if err != nil {
+			return auth.Principal{}, err
+		}
+	}
+
 	if at := s.now().Truncate(tokenTouchEvery); at.After(t.LastUsedAt) {
 		if err := s.repo.TouchAccessToken(ctx, t.ID, at); err != nil {
 			s.log.Warn("recording access token use", "error", err)
@@ -538,6 +576,10 @@ func (s *Service) ChangePassword(ctx context.Context, p auth.Principal, username
 		err error
 	)
 
+	// Held from the read to the write, so a role changed by a sign-in meanwhile is not undone.
+	s.creating.Lock()
+	defer s.creating.Unlock()
+
 	switch p.Method {
 	case auth.MethodSession:
 		u, err = s.repo.UserByID(ctx, p.UserID)
@@ -558,13 +600,14 @@ func (s *Service) ChangePassword(ctx context.Context, p auth.Principal, username
 		return auth.ErrUnauthenticated
 	}
 
+	if s.ssoOnly(u) {
+		return auth.ErrSSOOnly
+	}
+
 	if username = strings.TrimSpace(username); username != "" && username != u.Username {
 		if err := auth.ValidateCredentials(username, next); err != nil {
 			return err
 		}
-
-		s.creating.Lock()
-		defer s.creating.Unlock()
 
 		// Only the letters' case may change without the name being somebody else's.
 		if !strings.EqualFold(username, u.Username) {
@@ -588,6 +631,9 @@ func (s *Service) ChangePassword(ctx context.Context, p auth.Principal, username
 
 	return s.repo.DeleteUserSessions(ctx, u.ID)
 }
+
+// SSOOnly reports whether the user cannot have a password.
+func (s *Service) SSOOnly(u auth.User) bool { return s.ssoOnly(u) }
 
 // User returns the caller's user: the signed-in one, or the owner for a trusted network
 // (auth.ErrNotFound when none was created yet).

@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -84,15 +85,20 @@ func run() error {
 	// transport). It must be installed, and the saved setting applied by Build, before any
 	// background job starts: Install writes to the shared transport, which would race with a job
 	// already using it, and until the setting is applied requests would ignore it.
-	certs := tlspolicy.Install(http.DefaultTransport.(*http.Transport))
+	transport := http.DefaultTransport.(*http.Transport)
+	certs := tlspolicy.Install(transport)
+	http.DefaultTransport = certs.PublicOnlyTransport(transport)
+
+	// Waited for before the databases close, so a store session renewed meanwhile is saved.
+	var jobs sync.WaitGroup
 
 	vault, err := app.Build(ctx, cfg, db, logFiles, log,
 		app.WithPlugins(plugins), app.WithCertificatePolicy(certs), app.WithVersion(version),
 		// A copy of the config holds the connections' real secrets: a test server never sends.
 		app.WithSending(!cfg.NoUnattended),
 		app.WithUserVaults(
-			func() (app.Plugins, error) { return newPlugins(log) },
-			func(vault *app.App) { startJobs(ctx, cfg, vault) },
+			func(log *slog.Logger) (app.Plugins, error) { return newPlugins(log) },
+			func(vault *app.App) { startJobs(tlspolicy.PublicOnly(ctx), cfg, vault, &jobs) },
 		))
 	if err != nil {
 		return err
@@ -108,7 +114,7 @@ func run() error {
 		log.Warn("scheduled scans, keep-alives, price estimates, the background details scan and the home page's deals and releases and notifications are off (-no-unattended)")
 	}
 
-	startJobs(ctx, cfg, vault)
+	startJobs(ctx, cfg, vault, &jobs)
 
 	if err := vault.OpenUserVaults(ctx); err != nil {
 		return err
@@ -124,7 +130,11 @@ func run() error {
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
+	stopped := make(chan struct{})
+
 	go func() {
+		defer close(stopped)
+
 		<-ctx.Done()
 
 		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -141,6 +151,22 @@ func run() error {
 		return err
 	}
 
+	// Serve returns when the shutdown begins: the requests still running, then the jobs, get their time.
+	<-stopped
+
+	idle := make(chan struct{})
+
+	go func() {
+		jobs.Wait()
+		close(idle)
+	}()
+
+	select {
+	case <-idle:
+	case <-time.After(5 * time.Second):
+		log.Warn("background jobs still running at shutdown were cut off")
+	}
+
 	log.Info("game vault stopped")
 
 	return nil
@@ -150,22 +176,22 @@ func run() error {
 // security settings). Every job that makes requests nobody asked for at that moment is off with
 // -no-unattended. The auto-linker stays on: without the details scanner it only searches games a
 // person opened.
-func startJobs(ctx context.Context, cfg config.Config, vault *app.App) {
+func startJobs(ctx context.Context, cfg config.Config, vault *app.App, jobs *sync.WaitGroup) {
 	if !cfg.NoUnattended {
-		go vault.Sync.RunScheduler(ctx, time.Minute, 30*time.Minute)
-		go vault.Sync.RunKeepAlive(ctx, time.Minute, 10*time.Minute)
-		go vault.Valuation.RunScheduler(ctx)
-		go vault.Media.Details.RunScanner(ctx, 2*time.Second) // 2-4 s apart: gentle enough for the strictest store API (Steam: ~200 requests / 5 min)
-		go vault.Home.Run(ctx)                                // deals every 6 h, releases every 24 h, ±10 %
-		go vault.Notify.Run(ctx)                              // delivers the queued notifications
-		go vault.NotifyWatcher.Run(ctx)                       // Health's problems, checked every minute
-		go vault.NotifyDaily.Run(ctx)                         // expiring keys and releases out, once a day
+		jobs.Go(func() { vault.Sync.RunScheduler(ctx, time.Minute, 30*time.Minute) })
+		jobs.Go(func() { vault.Sync.RunKeepAlive(ctx, time.Minute, 10*time.Minute) })
+		jobs.Go(func() { vault.Valuation.RunScheduler(ctx) })
+		jobs.Go(func() { vault.Media.Details.RunScanner(ctx, 2*time.Second) }) // 2-4 s apart: gentle enough for the strictest store API (Steam: ~200 requests / 5 min)
+		jobs.Go(func() { vault.Home.Run(ctx) })                                // deals every 6 h, releases every 24 h, ±10 %
+		jobs.Go(func() { vault.Notify.Run(ctx) })                              // delivers the queued notifications
+		jobs.Go(func() { vault.NotifyWatcher.Run(ctx) })                       // Health's problems, checked every minute
+		jobs.Go(func() { vault.NotifyDaily.Run(ctx) })                         // expiring keys and releases out, once a day
 	}
 
-	go vault.Media.AutoLinks.Run(ctx, 2*time.Second) // one game at a time, jittered, after cover downloads
-	go vault.Media.Photos.RunCleanup(ctx, time.Hour, 24*time.Hour)
+	jobs.Go(func() { vault.Media.AutoLinks.Run(ctx, 2*time.Second) }) // one game at a time, jittered, after cover downloads
+	jobs.Go(func() { vault.Media.Photos.RunCleanup(ctx, time.Hour, 24*time.Hour) })
 
 	if cfg.BackupInterval > 0 {
-		go vault.System.RunScheduledBackups(ctx, cfg.BackupInterval)
+		jobs.Go(func() { vault.System.RunScheduledBackups(ctx, cfg.BackupInterval) })
 	}
 }

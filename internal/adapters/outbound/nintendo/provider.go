@@ -316,7 +316,19 @@ func (p *Provider) exchange(ctx context.Context, code string) (oauthsession.Gran
 	p.login = login{}
 	p.mu.Unlock()
 
-	return p.refresh(ctx, session{SessionToken: out.SessionToken})
+	s := session{SessionToken: out.SessionToken}
+
+	g, err := p.refresh(ctx, s)
+	if err != nil && !errors.Is(err, source.ErrSignedOut) {
+		// The link is spent, but the session is good: keep it, with an ID token already due for renewal.
+		return oauthsession.Grant[session]{
+			Session:     s,
+			AccessToken: "none yet", // never sent: it is over before it is first used
+			Lifetime:    time.Nanosecond,
+		}, nil
+	}
+
+	return g, err
 }
 
 // refresh gets a new ID token for the session (oauthsession.Sessions.Refresh). The session token does
@@ -358,24 +370,30 @@ func (p *Provider) Prepare(ctx context.Context, settings schema.Settings) (schem
 	return p.sessions.Prepare(ctx, settings)
 }
 
-// countryOf returns the account's country, which the card list asks for, from the ID token's claims.
-// Nintendo checks the token; here it is only read.
-func countryOf(idToken string) (string, error) {
-	var claims struct {
-		Country string `json:"country"`
-	}
+// claims are what a scan reads in the ID token.
+type claims struct {
+	// Country is the account's, which the card list asks for.
+	Country string `json:"country"`
+
+	// AccountID is the account's id, as in a card's OwnerID.
+	AccountID string `json:"sub"`
+}
+
+// claimsOf reads an ID token. Nintendo checks the token; here it is only read.
+func claimsOf(idToken string) (claims, error) {
+	var c claims
 
 	if parts := strings.Split(idToken, "."); len(parts) == 3 {
 		if raw, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(parts[1], "=")); err == nil {
-			_ = json.Unmarshal(raw, &claims) // no country is reported below
+			_ = json.Unmarshal(raw, &c) // no country is reported below
 		}
 	}
 
-	if claims.Country == "" {
-		return "", errors.New("nintendo sign-in: the ID token does not say the account's country")
+	if c.Country == "" {
+		return c, errors.New("nintendo sign-in: the ID token does not say the account's country")
 	}
 
-	return claims.Country, nil
+	return c, nil
 }
 
 // ---- Library ----
@@ -474,12 +492,7 @@ func (p *Provider) page(ctx context.Context, idToken, country string, hidden boo
 }
 
 // cards reads every card, the hidden ones too: hiding a game must not look like losing it.
-func (p *Provider) cards(ctx context.Context, idToken string) ([]card, error) {
-	country, err := countryOf(idToken)
-	if err != nil {
-		return nil, err
-	}
-
+func (p *Provider) cards(ctx context.Context, idToken, country string) ([]card, error) {
 	var all []card
 
 	for _, hidden := range []bool{false, true} {
@@ -510,7 +523,7 @@ func (p *Provider) cards(ctx context.Context, idToken string) ([]card, error) {
 // mapCards turns cards into copies, one per game: a card for both consoles, or upgraded to Switch 2
 // later, stays one copy. Borrowed games and cards with only add-on content (whose game is usually a
 // cartridge) are counted in skips.
-func mapCards(cards []card, skips *source.Skipped) []game.ImportedCopy {
+func mapCards(cards []card, accountID string, skips *source.Skipped) []game.ImportedCopy {
 	var out []game.ImportedCopy
 
 	seen := map[string]bool{}
@@ -521,12 +534,14 @@ func mapCards(cards []card, skips *source.Skipped) []game.ImportedCopy {
 			continue
 		}
 
-		if c.Lending || (c.OwnerID != "" && c.UserID != "" && c.OwnerID != c.UserID) {
-			skips.Add("games lent within the family group")
+		// The account's own games stay its own while they are out on loan.
+		lent := c.Lending || (c.OwnerID != "" && c.UserID != "" && c.OwnerID != c.UserID)
+		if own := c.OwnerID != "" && c.OwnerID == accountID; lent && !own {
+			skips.Add("games borrowed from the family group")
 			continue
 		}
 
-		if !c.HasGame {
+		if !c.HasGame && !c.Switch2 {
 			skips.Add("DLC and add-ons without their game")
 			continue
 		}
@@ -561,12 +576,12 @@ func mapCards(cards []card, skips *source.Skipped) []game.ImportedCopy {
 // Test implements sync.Provider: it signs in and reads the first page of games.
 func (p *Provider) Test(ctx context.Context, settings schema.Settings) error {
 	return p.sessions.WithRetry(ctx, settings, func(idToken string) error {
-		country, err := countryOf(idToken)
+		c, err := claimsOf(idToken)
 		if err != nil {
 			return err
 		}
 
-		_, _, err = p.page(ctx, idToken, country, false, 0)
+		_, _, err = p.page(ctx, idToken, c.Country, false, 0)
 
 		return err
 	})
@@ -574,12 +589,19 @@ func (p *Provider) Test(ctx context.Context, settings schema.Settings) error {
 
 // Fetch implements sync.Provider.
 func (p *Provider) Fetch(ctx context.Context, settings schema.Settings) ([]game.ImportedCopy, []string, error) {
-	var cards []card
+	var (
+		cards     []card
+		accountID string
+	)
 
 	err := p.sessions.WithRetry(ctx, settings, func(idToken string) error {
-		var err error
+		c, err := claimsOf(idToken)
+		if err != nil {
+			return err
+		}
 
-		cards, err = p.cards(ctx, idToken)
+		accountID = c.AccountID
+		cards, err = p.cards(ctx, idToken, c.Country)
 
 		return err
 	})
@@ -588,7 +610,7 @@ func (p *Provider) Fetch(ctx context.Context, settings schema.Settings) ([]game.
 	}
 
 	skips := source.Skipped{Store: "Nintendo"}
-	copies := mapCards(cards, &skips)
+	copies := mapCards(cards, accountID, &skips)
 	skips.Log(p.log)
 
 	var warnings []string

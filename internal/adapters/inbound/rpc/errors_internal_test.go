@@ -53,6 +53,7 @@ var sentinels = map[string]struct {
 	"domain/auth.ErrSSOFailed":          {auth.ErrSSOFailed, connect.CodeUnauthenticated},
 	"domain/auth.ErrSSONotAllowed":      {auth.ErrSSONotAllowed, connect.CodePermissionDenied},
 	"domain/auth.ErrUsernameTaken":      {auth.ErrUsernameTaken, connect.CodeAlreadyExists},
+	"domain/auth.ErrSSOOnly":            {auth.ErrSSOOnly, connect.CodeInvalidArgument},
 	"domain/auth.ErrLockout":            {auth.ErrLockout, connect.CodeFailedPrecondition},
 	"domain/connection.ErrNotFound":     {connection.ErrNotFound, connect.CodeNotFound},
 	"domain/connection.ErrUnknownType":  {connection.ErrUnknownType, connect.CodeNotFound},

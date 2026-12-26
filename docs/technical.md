@@ -262,8 +262,9 @@ only, since a secret in a flag would show in the list of processes:
   either list is enough. An email address counts only when the provider sends `email_verified`, and
   `preferred_username` never does, because people can often change it. Entra ID sends no
   `email_verified`: use groups or subjects there.
-- **Each person is a user**, created on their first sign-in, without a password; one can be set in
-  **System → Security**. See [Users](#users).
+- **Each person is a user**, created on their first sign-in, without a password. Only the owner can set
+  one (**System → Security**), to get in when the provider is down: anyone else's would outlive what the
+  provider says of them. See [Users](#users).
 - **Administrators** are the people of `GAMEVAULT_OIDC_ADMIN_GROUPS` or `GAMEVAULT_OIDC_ADMIN_USERS`, who
   get in even when they are not in the allowed lists. It is checked at every sign-in. Without those
   settings the owner is the only administrator.
@@ -284,14 +285,18 @@ photos and backups. Nothing is shared and nobody sees another user's, administra
 app; whoever can read the config directory can read them all.
 
 - **The owner** is the first user. Their vault is `gamevault.db` and the folders next to it, as in an
-  installation with one user. Requests from trusted networks that did not sign in are the owner's: with
-  several users, leave no network trusted.
+  installation with one user. Trusted networks work only while the owner is the only user: from
+  the first other user on, everyone signs in.
 - **Everyone else's vault** is the same files again in `users/<id>/`, created on their first sign-in. It is
   Game Vault built again on another database (`internal/app/vaults.go`), so no query has to filter by
   user, and all vaults are open while the server runs, for their scans and backups.
 - **Administrators** also change the security settings and read the logs, which tell what everyone does.
+- **Only the owner's vault may contact this machine or the local network** (`tlspolicy.PublicOnly`). The
+  others choose addresses too (webhooks, ntfy servers, cover images), and theirs must be public: the
+  server can reach services that they cannot.
 - Users other than the owner come from single sign-on only. To remove one, stop them at the provider,
-  revoke their session by removing their row of `users`, and delete their folder.
+  stop Game Vault, delete their row of `users` (their sessions go with it and their access tokens stop
+  working) and their folder. A session already open lasts up to 30 days otherwise.
 - Going back to a version without users keeps the owner's vault only.
 
 The log level and log rotation are set in the UI (**Logs** page) and stored in the database. The defaults are `info`, 10 MB per file, and 5 files kept.

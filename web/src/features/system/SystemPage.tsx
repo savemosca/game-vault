@@ -157,8 +157,8 @@ export default function SystemPage({ target }: {
         {status && (
           <dl className="kv">
             <dt>{t('system.version')}</dt><dd>{status.version}</dd>
-            <dt>{t('system.configDir')}</dt><dd><code>{status.configDir}</code></dd>
-            <dt>{t('system.database')}</dt><dd><code>{status.databasePath}</code></dd>
+            {status.configDir && <><dt>{t('system.configDir')}</dt><dd><code>{status.configDir}</code></dd></>}
+            {status.databasePath && <><dt>{t('system.database')}</dt><dd><code>{status.databasePath}</code></dd></>}
             <dt>{t('system.startedAt')}</dt><dd>{fmt.dateTime(toDate(status.startedAt))}</dd>
             <dt>{t('system.counts')}</dt><dd>{t('system.countsValue', { games: status.gameCount, copies: status.copyCount })}</dd>
           </dl>

@@ -918,6 +918,7 @@
     "user": {
       "title": "User",
       "createIntro": "Create the user to sign in from other devices, or to make authentication required.",
+      "ssoOnly": "You sign in with single sign-on, so this account has no password.",
       "changeIntro": "Changing the password signs out every other session. From a trusted network it can be reset without the current one.",
       "current": "Current password",
       "new": "New password",

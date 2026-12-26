@@ -30,9 +30,14 @@ func Install(t *http.Transport) *Policy {
 	}
 
 	p.mode.Store(auth.CertsEnabled)
+	t.DialTLSContext = p.dialTLS(&net.Dialer{})
 
-	dialer := &net.Dialer{}
-	t.DialTLSContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+	return p
+}
+
+// dialTLS returns a transport's DialTLSContext that opens connections with dialer.
+func (p *Policy) dialTLS(dialer *net.Dialer) func(ctx context.Context, network, addr string) (net.Conn, error) {
+	return func(ctx context.Context, network, addr string) (net.Conn, error) {
 		host, _, err := net.SplitHostPort(addr)
 		if err != nil {
 			host = addr
@@ -55,8 +60,6 @@ func Install(t *http.Transport) *Policy {
 
 		return conn, nil
 	}
-
-	return p
 }
 
 // SetCertificateValidation implements the application's CertificatePolicy port.

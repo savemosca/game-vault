@@ -108,7 +108,7 @@ export default function SecurityCard() {
       </form>}
 
       <h3>{t('security.user.title')}</h3>
-      <UserForm hasUser={data.hasUser} username={data.username} askCurrent={data.hasPassword && principal.method === 'session'} onDone={async () => { await load(); await refresh(); }} />
+      {data.ssoOnly ? <p className="muted small">{t('security.user.ssoOnly')}</p> : <UserForm hasUser={data.hasUser} username={data.username} askCurrent={data.hasPassword && principal.method === 'session'} onDone={async () => { await load(); await refresh(); }} />}
       <AccessTokens />
     </section>
   );

@@ -918,6 +918,7 @@
     "user": {
       "title": "Usuario",
       "createIntro": "Crea el usuario para entrar desde otros dispositivos, o para hacer obligatoria la autenticación.",
+      "ssoOnly": "Inicias sesión con el inicio de sesión único, así que esta cuenta no tiene contraseña.",
       "changeIntro": "Cambiar la contraseña cierra las demás sesiones. Desde una red de confianza se puede restablecer sin la actual.",
       "current": "Contraseña actual",
       "new": "Contraseña nueva",

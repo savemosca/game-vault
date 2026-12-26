@@ -35,6 +35,7 @@ var (
 	ErrSSOFailed       = errkind.New(errkind.Unauthenticated, "the single sign-on provider did not confirm who you are; try again")
 	ErrSSONotAllowed   = errkind.New(errkind.PermissionDenied, "this account is not allowed to use Game Vault")
 	ErrUsernameTaken   = errkind.New(errkind.AlreadyExists, "another user has that name; choose another")
+	ErrSSOOnly         = errkind.New(errkind.Invalid, "you sign in with single sign-on: this account cannot have a password")
 	ErrLockout         = errkind.New(errkind.Precondition, "create a user before making authentication required, or you would lock yourself out")
 )
 
@@ -341,8 +342,11 @@ type Repository interface {
 	// Session returns the session with that token hash, or ErrNotFound.
 	Session(ctx context.Context, tokenHash string) (Session, error)
 
-	// SaveSession creates or updates a session.
+	// SaveSession creates a session.
 	SaveSession(ctx context.Context, s Session) error
+
+	// TouchSession records when a session was last used. A session deleted meanwhile stays deleted.
+	TouchSession(ctx context.Context, tokenHash string, at time.Time) error
 
 	// DeleteSession removes one session (signing out).
 	DeleteSession(ctx context.Context, tokenHash string) error

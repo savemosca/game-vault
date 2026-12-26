@@ -158,6 +158,7 @@ func (h *AuthHandler) GetAuthSettings(ctx context.Context, _ *connect.Request[pb
 
 	if u, err := h.auth.User(ctx, p); err == nil {
 		out.HasUser, out.Username, out.HasPassword = true, u.Username, u.HasPassword()
+		out.SsoOnly = h.auth.SSOOnly(u)
 	} else if !errors.Is(err, auth.ErrNotFound) {
 		return nil, toConnectError(err)
 	}
