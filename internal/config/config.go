@@ -46,6 +46,13 @@ func (c Config) DatabasePath() string { return filepath.Join(c.ConfigDir, "gamev
 // BackupDir is where backups are written.
 func (c Config) BackupDir() string { return filepath.Join(c.ConfigDir, "backups") }
 
+// ForVault returns the configuration of another user's vault: the same, in a folder of its own inside
+// ConfigDir, so backing up that one is still enough.
+func (c Config) ForVault(vault string) Config {
+	c.ConfigDir = filepath.Join(c.ConfigDir, "users", vault)
+	return c
+}
+
 // LogDir holds the rotated log files.
 func (c Config) LogDir() string { return filepath.Join(c.ConfigDir, "logs") }
 

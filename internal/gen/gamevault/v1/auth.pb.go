@@ -28,8 +28,10 @@ type Principal struct {
 	// "trusted" (a trusted network, no sign-in) or "session" (signed in with the password or single sign-on). Never
 	// "token": access tokens cannot call AuthService, so they never see a Principal. The server
 	// sends no other value.
-	Method        string `protobuf:"bytes,1,opt,name=method,proto3" json:"method,omitempty"`
-	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Method string `protobuf:"bytes,1,opt,name=method,proto3" json:"method,omitempty"`
+	Name   string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// May change the server's settings and read its logs.
+	Admin         bool `protobuf:"varint,3,opt,name=admin,proto3" json:"admin,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -76,6 +78,13 @@ func (x *Principal) GetName() string {
 		return x.Name
 	}
 	return ""
+}
+
+func (x *Principal) GetAdmin() bool {
+	if x != nil {
+		return x.Admin
+	}
+	return false
 }
 
 // AuthSettings are the security settings.
@@ -185,9 +194,9 @@ type GetAuthStatusResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Absent when the caller must sign in.
 	Principal *Principal `protobuf:"bytes,1,opt,name=principal,proto3" json:"principal,omitempty"`
-	// No user exists yet.
+	// The owner does not exist yet.
 	SetupRequired bool `protobuf:"varint,2,opt,name=setup_required,json=setupRequired,proto3" json:"setup_required,omitempty"`
-	// No user exists and the caller is on a trusted network, so it may create it.
+	// The owner does not exist and the caller is on a trusted network, so it may create it.
 	CanSetup bool `protobuf:"varint,3,opt,name=can_setup,json=canSetup,proto3" json:"can_setup,omitempty"`
 	// The request comes straight from a trusted network.
 	Trusted bool `protobuf:"varint,6,opt,name=trusted,proto3" json:"trusted,omitempty"`
@@ -263,7 +272,7 @@ func (x *GetAuthStatusResponse) GetSsoName() string {
 	return ""
 }
 
-// SetupRequest creates the user. Only accepted from a trusted network.
+// SetupRequest creates the owner, the first user. Only accepted from a trusted network.
 type SetupRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Username      string                 `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
@@ -664,9 +673,10 @@ func (*GetAuthSettingsRequest) Descriptor() ([]byte, []int) {
 }
 
 type GetAuthSettingsResponse struct {
-	state    protoimpl.MessageState `protogen:"open.v1"`
-	Settings *AuthSettings          `protobuf:"bytes,1,opt,name=settings,proto3" json:"settings,omitempty"`
-	// Whether the user exists, and its name.
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Only for administrators, like client_address and client_in_trusted_networks.
+	Settings *AuthSettings `protobuf:"bytes,1,opt,name=settings,proto3" json:"settings,omitempty"`
+	// Whether the caller's user exists (the owner's, from a trusted network), and its name.
 	HasUser  bool   `protobuf:"varint,3,opt,name=has_user,json=hasUser,proto3" json:"has_user,omitempty"`
 	Username string `protobuf:"bytes,4,opt,name=username,proto3" json:"username,omitempty"`
 	// The address the caller is seen from, to help filling in trusted networks, and whether a
@@ -1175,10 +1185,11 @@ var File_gamevault_v1_auth_proto protoreflect.FileDescriptor
 
 const file_gamevault_v1_auth_proto_rawDesc = "" +
 	"\n" +
-	"\x17gamevault/v1/auth.proto\x12\fgamevault.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"7\n" +
+	"\x17gamevault/v1/auth.proto\x12\fgamevault.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"M\n" +
 	"\tPrincipal\x12\x16\n" +
 	"\x06method\x18\x01 \x01(\tR\x06method\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"\x98\x01\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
+	"\x05admin\x18\x03 \x01(\bR\x05admin\"\x98\x01\n" +
 	"\fAuthSettings\x12&\n" +
 	"\x0eauthentication\x18\x04 \x01(\tR\x0eauthentication\x12)\n" +
 	"\x10trusted_networks\x18\x05 \x03(\tR\x0ftrustedNetworks\x125\n" +

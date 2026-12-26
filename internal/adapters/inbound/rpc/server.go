@@ -3,6 +3,7 @@
 package rpc
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"os"
@@ -16,15 +17,26 @@ import (
 	appauth "gamevault/internal/application/auth"
 	"gamevault/internal/application/media"
 	"gamevault/internal/config"
+	"gamevault/internal/domain/auth"
 	"gamevault/internal/gen/gamevault/v1/gamevaultv1connect"
 )
 
 // Handlers groups the service implementations to mount.
 type Handlers struct {
+	VaultHandlers
+
+	Logs *LogHandler
+	Auth *AuthHandler
+
+	// AuthService identifies callers for every request (see authMiddleware).
+	AuthService *appauth.Service
+}
+
+// VaultHandlers are the services of one vault: a user's catalog, sources and settings.
+type VaultHandlers struct {
 	Games   *GameHandler
 	Sources *SourceHandler
 	System  *SystemHandler
-	Logs    *LogHandler
 
 	// MediaRPC serves the provider, cover, lookup and metadata services.
 	MediaRPC *MediaHandler
@@ -34,7 +46,6 @@ type Handlers struct {
 	Assets *media.Assets
 	Photos *media.Photos
 	Proxy  *media.ImageProxy
-	Auth   *AuthHandler
 
 	// Fields serves the custom field definitions.
 	Fields *FieldHandler
@@ -56,9 +67,6 @@ type Handlers struct {
 
 	// Notifications serves the notification connections.
 	Notifications *NotificationHandler
-
-	// AuthService identifies callers for every request (see authMiddleware).
-	AuthService *appauth.Service
 }
 
 // Options configures the HTTP handler.
@@ -71,6 +79,52 @@ type Options struct {
 
 	// Log receives RPC logs. Optional.
 	Log *slog.Logger
+
+	// Vault returns the handler (see NewVaultHandler) of a vault that is not the main one. Without it
+	// only the main vault is served.
+	Vault func(ctx context.Context, vault string) (http.Handler, error)
+}
+
+// NewVaultHandler mounts the services of one vault. It checks nothing about the caller: NewHTTPHandler
+// does, and sends each request to the vault of who makes it.
+func NewVaultHandler(h VaultHandlers, log *slog.Logger) http.Handler {
+	ic := connect.WithInterceptors(loggingInterceptor(log))
+	mux := http.NewServeMux()
+	mux.Handle(gamevaultv1connect.NewGameServiceHandler(h.Games, ic))
+	mux.Handle(gamevaultv1connect.NewSourceServiceHandler(h.Sources, ic))
+	mux.Handle(gamevaultv1connect.NewSystemServiceHandler(h.System, ic))
+	mux.Handle(gamevaultv1connect.NewProviderServiceHandler(h.MediaRPC, ic))
+	mux.Handle(gamevaultv1connect.NewCoverServiceHandler(h.MediaRPC, ic))
+	mux.Handle(gamevaultv1connect.NewLookupServiceHandler(h.MediaRPC, ic))
+	mux.Handle(gamevaultv1connect.NewMetadataServiceHandler(h.MediaRPC, ic))
+	mux.Handle(gamevaultv1connect.NewValuationServiceHandler(h.Valuation, ic))
+	mux.Handle(gamevaultv1connect.NewFieldServiceHandler(h.Fields, ic))
+	mux.Handle(gamevaultv1connect.NewHealthServiceHandler(h.Health, ic))
+	mux.Handle(gamevaultv1connect.NewHomeServiceHandler(h.Home, ic))
+	mux.Handle(gamevaultv1connect.NewCatalogServiceHandler(h.Catalog, ic))
+	mux.Handle(gamevaultv1connect.NewNotificationServiceHandler(h.Notifications, ic))
+	mux.Handle(gamevaultv1connect.NewOwnershipServiceHandler(h.Ownership, ic, connect.WithReadMaxBytes(ownershipMaxBytes)))
+	mux.Handle("GET /media/covers/{id}", coverHandler(h.Covers))
+	mux.Handle("GET /media/covers/{id}/{system...}", coverHandler(h.Covers))
+	mux.Handle("GET /media/proxy", imageProxyHandler(h.Proxy))
+	mux.Handle("GET /media/games/{id}/assets/{name}", gameAssetHandler(h.Assets))
+	mux.Handle("POST /media/photos", photoUploadHandler(h.Photos))
+	mux.Handle("GET /media/photos/{id}", photoHandler(h.Photos, false))
+	mux.Handle("GET /media/photos/{id}/thumb", photoHandler(h.Photos, true))
+
+	return mux
+}
+
+// isShared reports whether a path is served the same to everyone: the web UI, signing in and the logs.
+// Anything else of the API belongs to a vault, so a new service is private to each user unless it is
+// listed here.
+func isShared(path string) bool {
+	if isAPI(path) {
+		return strings.HasPrefix(path, "/"+gamevaultv1connect.AuthServiceName+"/") ||
+			strings.HasPrefix(path, "/"+gamevaultv1connect.LogServiceName+"/")
+	}
+
+	return !strings.HasPrefix(path, "/media/")
 }
 
 // NewHTTPHandler mounts the Connect services and, if configured, the web UI.
@@ -81,38 +135,51 @@ func NewHTTPHandler(h Handlers, opts Options) http.Handler {
 	}
 
 	ic := connect.WithInterceptors(loggingInterceptor(log))
-	mux := http.NewServeMux()
-	mux.Handle(gamevaultv1connect.NewGameServiceHandler(h.Games, ic))
-	mux.Handle(gamevaultv1connect.NewSourceServiceHandler(h.Sources, ic))
-	mux.Handle(gamevaultv1connect.NewSystemServiceHandler(h.System, ic))
-	mux.Handle(gamevaultv1connect.NewLogServiceHandler(h.Logs, ic))
-	mux.Handle(gamevaultv1connect.NewProviderServiceHandler(h.MediaRPC, ic))
-	mux.Handle(gamevaultv1connect.NewCoverServiceHandler(h.MediaRPC, ic))
-	mux.Handle(gamevaultv1connect.NewLookupServiceHandler(h.MediaRPC, ic))
-	mux.Handle(gamevaultv1connect.NewMetadataServiceHandler(h.MediaRPC, ic))
-	mux.Handle(gamevaultv1connect.NewAuthServiceHandler(h.Auth, ic))
-	mux.Handle(gamevaultv1connect.NewValuationServiceHandler(h.Valuation, ic))
-	mux.Handle(gamevaultv1connect.NewFieldServiceHandler(h.Fields, ic))
-	mux.Handle(gamevaultv1connect.NewHealthServiceHandler(h.Health, ic))
-	mux.Handle(gamevaultv1connect.NewHomeServiceHandler(h.Home, ic))
-	mux.Handle(gamevaultv1connect.NewCatalogServiceHandler(h.Catalog, ic))
-	mux.Handle(gamevaultv1connect.NewNotificationServiceHandler(h.Notifications, ic))
-	mux.Handle(gamevaultv1connect.NewOwnershipServiceHandler(h.Ownership, ic, connect.WithReadMaxBytes(ownershipMaxBytes)))
-	mux.Handle("GET "+ssoLoginPath, ssoLoginHandler(h.AuthService, log))
-	mux.Handle("GET "+config.OIDCCallbackPath, ssoCallbackHandler(h.AuthService, log))
-	mux.Handle("GET /media/covers/{id}", coverHandler(h.Covers))
-	mux.Handle("GET /media/covers/{id}/{system...}", coverHandler(h.Covers))
-	mux.Handle("GET /media/proxy", imageProxyHandler(h.Proxy))
-	mux.Handle("GET /media/games/{id}/assets/{name}", gameAssetHandler(h.Assets))
-	mux.Handle("POST /media/photos", photoUploadHandler(h.Photos))
-	mux.Handle("GET /media/photos/{id}", photoHandler(h.Photos, false))
-	mux.Handle("GET /media/photos/{id}/thumb", photoHandler(h.Photos, true))
+	shared := http.NewServeMux()
+	shared.Handle(gamevaultv1connect.NewLogServiceHandler(h.Logs, ic))
+	shared.Handle(gamevaultv1connect.NewAuthServiceHandler(h.Auth, ic))
+	shared.Handle("GET "+ssoLoginPath, ssoLoginHandler(h.AuthService, log))
+	shared.Handle("GET "+config.OIDCCallbackPath, ssoCallbackHandler(h.AuthService, log))
 
 	if opts.UIDir != "" {
-		mux.Handle("/", spa(opts.UIDir))
+		shared.Handle("/", spa(opts.UIDir))
 	}
 
-	handler := authMiddleware(h.AuthService, mux)
+	main := NewVaultHandler(h.VaultHandlers, log)
+
+	handler := authMiddleware(h.AuthService, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if isShared(r.URL.Path) {
+			shared.ServeHTTP(w, r)
+			return
+		}
+
+		p, ok := principalFrom(r.Context())
+		if !ok { // the middleware already refused it: never fall back to somebody's vault
+			denyUnauthenticated(w, r.URL.Path)
+			return
+		}
+
+		if p.Vault == auth.MainVault {
+			main.ServeHTTP(w, r)
+			return
+		}
+
+		if opts.Vault == nil {
+			http.Error(w, "this server has only the main vault", http.StatusNotFound)
+			return
+		}
+
+		vault, err := opts.Vault(r.Context(), p.Vault)
+		if err != nil {
+			log.Error("opening a user's vault", "vault", p.Vault, "error", err)
+			http.Error(w, "your catalog cannot be opened; the server log says why", http.StatusInternalServerError)
+
+			return
+		}
+
+		vault.ServeHTTP(w, r)
+	}))
+
 	if len(opts.CORSOrigins) > 0 {
 		handler = cors.New(cors.Options{
 			AllowedOrigins: opts.CORSOrigins,

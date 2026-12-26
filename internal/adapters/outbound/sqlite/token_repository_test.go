@@ -35,7 +35,7 @@ func TestAccessTokens(t *testing.T) {
 		require.NoError(t, r.SaveAccessToken(ctx, newer))
 
 		t.Run("WHEN they are listed", func(t *testing.T) {
-			got, err := r.AccessTokens(ctx)
+			got, err := r.AccessTokens(ctx, auth.MainVault)
 			require.NoError(t, err)
 
 			t.Run("THEN the newest comes first, and neither was used", func(t *testing.T) {
@@ -66,12 +66,12 @@ func TestAccessTokens(t *testing.T) {
 		})
 
 		t.Run("WHEN one is deleted", func(t *testing.T) {
-			require.NoError(t, r.DeleteAccessToken(ctx, "t1"))
+			require.NoError(t, r.DeleteAccessToken(ctx, auth.MainVault, "t1"))
 			_, err := r.AccessTokenByHash(ctx, auth.HashToken("gvt_one"))
 
 			t.Run("THEN it is gone, and deleting it again says so", func(t *testing.T) {
 				assert.ErrorIs(t, err, auth.ErrNotFound)
-				assert.ErrorIs(t, r.DeleteAccessToken(ctx, "t1"), auth.ErrNotFound)
+				assert.ErrorIs(t, r.DeleteAccessToken(ctx, auth.MainVault, "t1"), auth.ErrNotFound)
 			})
 		})
 	})

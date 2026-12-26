@@ -17,7 +17,7 @@ func TestNewAccessToken(t *testing.T) {
 	random := bytes.Repeat([]byte{0xA5}, TokenBytes)
 
 	t.Run("GIVEN a name and 32 random bytes", func(t *testing.T) {
-		tok, secret, err := NewAccessToken("  Extension,   laptop ", random, now)
+		tok, secret, err := NewAccessToken(MainVault, "  Extension,   laptop ", random, now)
 		require.NoError(t, err)
 
 		t.Run("THEN the secret starts with gvt_ and carries every random byte", func(t *testing.T) {
@@ -40,9 +40,9 @@ func TestNewAccessToken(t *testing.T) {
 	})
 
 	t.Run("GIVEN two tokens made from different random bytes", func(t *testing.T) {
-		a, sa, err := NewAccessToken("a", bytes.Repeat([]byte{1}, TokenBytes), now)
+		a, sa, err := NewAccessToken(MainVault, "a", bytes.Repeat([]byte{1}, TokenBytes), now)
 		require.NoError(t, err)
-		b, sb, err := NewAccessToken("b", bytes.Repeat([]byte{2}, TokenBytes), now)
+		b, sb, err := NewAccessToken(MainVault, "b", bytes.Repeat([]byte{2}, TokenBytes), now)
 		require.NoError(t, err)
 
 		t.Run("THEN their secrets, hashes and ids differ", func(t *testing.T) {
@@ -55,7 +55,7 @@ func TestNewAccessToken(t *testing.T) {
 	t.Run("GIVEN bad input", func(t *testing.T) {
 		t.Run("THEN names that are empty, too long or with control characters are refused", func(t *testing.T) {
 			for _, name := range []string{"", "   ", strings.Repeat("x", 61), "lap\x00top"} {
-				_, _, err := NewAccessToken(name, random, now)
+				_, _, err := NewAccessToken(MainVault, name, random, now)
 
 				var ve *errkind.ValidationError
 				assert.ErrorAs(t, err, &ve, "%q", name)
@@ -63,7 +63,7 @@ func TestNewAccessToken(t *testing.T) {
 		})
 
 		t.Run("AND fewer than 32 random bytes are refused", func(t *testing.T) {
-			_, _, err := NewAccessToken("short", random[:16], now)
+			_, _, err := NewAccessToken(MainVault, "short", random[:16], now)
 			assert.Error(t, err)
 		})
 	})

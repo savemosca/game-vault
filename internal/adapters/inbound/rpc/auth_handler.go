@@ -32,6 +32,7 @@ func principalToPB(p *auth.Principal) *pb.Principal {
 	return &pb.Principal{
 		Method: string(p.Method),
 		Name:   p.Name,
+		Admin:  p.Admin,
 	}
 }
 
@@ -135,23 +136,27 @@ func authSettingsToPB(s auth.Settings) *pb.AuthSettings {
 
 // GetAuthSettings returns the access settings, such as the trusted networks.
 func (h *AuthHandler) GetAuthSettings(ctx context.Context, _ *connect.Request[pb.GetAuthSettingsRequest]) (*connect.Response[pb.GetAuthSettingsResponse], error) {
-	if _, err := requirePrincipal(ctx); err != nil {
+	p, err := requirePrincipal(ctx)
+	if err != nil {
 		return nil, err
 	}
 
-	s, err := h.auth.Settings(ctx)
-	if err != nil {
-		return nil, toConnectError(err)
+	out := &pb.GetAuthSettingsResponse{}
+
+	// The server's settings are the administrators' business; everyone sees their own user.
+	if p.Admin {
+		s, err := h.auth.Settings(ctx)
+		if err != nil {
+			return nil, toConnectError(err)
+		}
+
+		r := requestFrom(ctx)
+		out.Settings = authSettingsToPB(s)
+		out.ClientAddress = r.ClientIP.Unmap().String()
+		out.ClientInTrustedNetworks = s.Contains(r.ClientIP)
 	}
 
-	r := requestFrom(ctx)
-
-	out := &pb.GetAuthSettingsResponse{
-		Settings:                authSettingsToPB(s),
-		ClientAddress:           r.ClientIP.Unmap().String(),
-		ClientInTrustedNetworks: s.Contains(r.ClientIP),
-	}
-	if u, err := h.auth.User(ctx); err == nil {
+	if u, err := h.auth.User(ctx, p); err == nil {
 		out.HasUser, out.Username, out.HasPassword = true, u.Username, u.HasPassword()
 	} else if !errors.Is(err, auth.ErrNotFound) {
 		return nil, toConnectError(err)
@@ -162,8 +167,10 @@ func (h *AuthHandler) GetAuthSettings(ctx context.Context, _ *connect.Request[pb
 
 // UpdateAuthSettings saves the access settings.
 func (h *AuthHandler) UpdateAuthSettings(ctx context.Context, req *connect.Request[pb.UpdateAuthSettingsRequest]) (*connect.Response[pb.UpdateAuthSettingsResponse], error) {
-	if _, err := requirePrincipal(ctx); err != nil {
+	if p, err := requirePrincipal(ctx); err != nil {
 		return nil, err
+	} else if !p.Admin {
+		return nil, connect.NewError(connect.CodePermissionDenied, errAdminOnly)
 	}
 
 	in := req.Msg.Settings
@@ -194,11 +201,12 @@ func accessTokenToPB(t auth.AccessToken) *pb.AccessToken {
 
 // ListAccessTokens lists the access tokens, without their secrets.
 func (h *AuthHandler) ListAccessTokens(ctx context.Context, _ *connect.Request[pb.ListAccessTokensRequest]) (*connect.Response[pb.ListAccessTokensResponse], error) {
-	if _, err := requirePrincipal(ctx); err != nil {
+	p, err := requirePrincipal(ctx)
+	if err != nil {
 		return nil, err
 	}
 
-	tokens, err := h.auth.AccessTokens(ctx)
+	tokens, err := h.auth.AccessTokens(ctx, p)
 	if err != nil {
 		return nil, toConnectError(err)
 	}
@@ -214,11 +222,12 @@ func (h *AuthHandler) ListAccessTokens(ctx context.Context, _ *connect.Request[p
 
 // CreateAccessToken creates an access token and returns its secret, this once.
 func (h *AuthHandler) CreateAccessToken(ctx context.Context, req *connect.Request[pb.CreateAccessTokenRequest]) (*connect.Response[pb.CreateAccessTokenResponse], error) {
-	if _, err := requirePrincipal(ctx); err != nil {
+	p, err := requirePrincipal(ctx)
+	if err != nil {
 		return nil, err
 	}
 
-	t, secret, err := h.auth.CreateAccessToken(ctx, req.Msg.Name)
+	t, secret, err := h.auth.CreateAccessToken(ctx, p, req.Msg.Name)
 	if err != nil {
 		return nil, toConnectError(err)
 	}
@@ -231,11 +240,12 @@ func (h *AuthHandler) CreateAccessToken(ctx context.Context, req *connect.Reques
 
 // RevokeAccessToken deletes an access token: programs using it are refused from their next request.
 func (h *AuthHandler) RevokeAccessToken(ctx context.Context, req *connect.Request[pb.RevokeAccessTokenRequest]) (*connect.Response[pb.RevokeAccessTokenResponse], error) {
-	if _, err := requirePrincipal(ctx); err != nil {
+	p, err := requirePrincipal(ctx)
+	if err != nil {
 		return nil, err
 	}
 
-	if err := h.auth.RevokeAccessToken(ctx, req.Msg.Id); err != nil {
+	if err := h.auth.RevokeAccessToken(ctx, p, req.Msg.Id); err != nil {
 		return nil, toConnectError(err)
 	}
 

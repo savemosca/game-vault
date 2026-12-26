@@ -117,6 +117,7 @@ func (p *Provider) Identify(ctx context.Context, a appauth.SignInAttempt, code s
 	}
 
 	return auth.Identity{
+		Issuer:            idToken.Issuer,
 		Subject:           idToken.Subject,
 		PreferredUsername: text(claims["preferred_username"]),
 		Email:             text(claims["email"]),

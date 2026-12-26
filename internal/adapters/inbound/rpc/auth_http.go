@@ -91,6 +91,15 @@ func isProtected(path string) bool {
 	return strings.HasPrefix(path, "/media/")
 }
 
+var errAdminOnly = errors.New("only an administrator can do this")
+
+// isAdminOnly reports whether a path is only for administrators: what belongs to the server and not to
+// a user's vault. The log tells what everyone does.
+func isAdminOnly(path string) bool {
+	return strings.HasPrefix(path, "/"+gamevaultv1connect.LogServiceName+"/") ||
+		path == gamevaultv1connect.AuthServiceUpdateAuthSettingsProcedure
+}
+
 // tokenProcedures are the only paths an access token may call: it looks up what the user owns
 // and nothing else.
 var tokenProcedures = []string{gamevaultv1connect.OwnershipServiceCheckOwnershipProcedure}
@@ -162,6 +171,9 @@ func authMiddleware(svc *appauth.Service, next http.Handler) http.Handler {
 
 		p, err := svc.Authenticate(ctx, req)
 		switch {
+		case err == nil && isAdminOnly(path) && !p.Admin:
+			denyNotAdmin(w)
+			return
 		case err == nil:
 			ctx = context.WithValue(ctx, ctxPrincipal, p)
 		case isProtected(path):
@@ -177,6 +189,12 @@ func authMiddleware(svc *appauth.Service, next http.Handler) http.Handler {
 
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+func denyNotAdmin(w http.ResponseWriter) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusForbidden)
+	w.Write([]byte(`{"code":"permission_denied","message":"` + errAdminOnly.Error() + `"}`))
 }
 
 func denyUnauthenticated(w http.ResponseWriter, path string) {

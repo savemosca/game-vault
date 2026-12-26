@@ -11,7 +11,8 @@ import { useAction } from '../../lib/useAction';
 const AUTH_MODES = ['trusted_networks', 'required'] as const;
 const CERT_MODES = ['enabled', 'local_disabled', 'disabled'] as const;
 
-/** Security settings: when a password is needed, trusted networks, the user, certificate validation. */
+/** Security: the caller's user and access tokens, and for administrators the server's settings (when a
+ *  password is needed, trusted networks, certificate validation). */
 export default function SecurityCard() {
   const { t } = useTranslation();
   const { principal, refresh } = useAuth();
@@ -26,9 +27,10 @@ export default function SecurityCard() {
     try {
       const res = await authClient.getAuthSettings({});
       setData(res);
-      setAuthentication(res.settings!.authentication);
-      setNetworks(res.settings!.trustedNetworks.join('\n'));
-      setCerts(res.settings!.certificateValidation);
+      if (!res.settings) return; // not an administrator
+      setAuthentication(res.settings.authentication);
+      setNetworks(res.settings.trustedNetworks.join('\n'));
+      setCerts(res.settings.certificateValidation);
     } catch (e) {
       setError(errorMessage(e));
     }
@@ -39,10 +41,10 @@ export default function SecurityCard() {
   }, [load]);
 
   if (!data) return null;
-  const s = data.settings!;
+  const s = data.settings;
   const typedNetworks = networks.split(/[\n,]/).map((n) => n.trim()).filter(Boolean);
-  const dirty = authentication !== s.authentication || certs !== s.certificateValidation ||
-    typedNetworks.join('\n') !== s.trustedNetworks.join('\n');
+  const dirty = !!s && (authentication !== s.authentication || certs !== s.certificateValidation ||
+    typedNetworks.join('\n') !== s.trustedNetworks.join('\n'));
 
   const save = (e: FormEvent) => {
     e.preventDefault();
@@ -64,7 +66,7 @@ export default function SecurityCard() {
       {error && <Alert tone="error">{error}</Alert>}
       {saved && <Alert tone="ok">{t('security.saved')}</Alert>}
 
-      <form className="grid security-form" onSubmit={save}>
+      {s && <form className="grid security-form" onSubmit={save}>
         <div className="span2 field">
           <label htmlFor="sec-auth">{t('security.authentication.label')}</label>
           <select id="sec-auth" value={authentication} onChange={(e) => setAuthentication(e.target.value)}>
@@ -103,7 +105,7 @@ export default function SecurityCard() {
           {dirty && <button type="button" onClick={load} disabled={busy}>{t('common.discard')}</button>}
           <button type="submit" className="primary" disabled={busy || !dirty}>{t('common.save')}</button>
         </div>
-      </form>
+      </form>}
 
       <h3>{t('security.user.title')}</h3>
       <UserForm hasUser={data.hasUser} username={data.username} askCurrent={data.hasPassword && principal.method === 'session'} onDone={async () => { await load(); await refresh(); }} />

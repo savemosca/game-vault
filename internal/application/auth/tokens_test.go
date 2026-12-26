@@ -57,7 +57,7 @@ func newServiceLogging(t *testing.T, ctx context.Context, c *clock, w io.Writer)
 func lastUsed(t *testing.T, ctx context.Context, svc *appauth.Service) time.Time {
 	t.Helper()
 
-	list, err := svc.AccessTokens(ctx)
+	list, err := svc.AccessTokens(ctx, auth.Principal{})
 	require.NoError(t, err)
 	require.NotEmpty(t, list)
 
@@ -72,13 +72,13 @@ func TestAccessTokens(t *testing.T) {
 	svc := newService(t, ctx, c)
 
 	t.Run("GIVEN a token created for the extension", func(t *testing.T) {
-		tok, secret, err := svc.CreateAccessToken(ctx, "Extension, laptop")
+		tok, secret, err := svc.CreateAccessToken(ctx, auth.Principal{}, "Extension, laptop")
 		require.NoError(t, err)
 
 		t.Run("THEN the secret is a gvt_ token, and the list shows the token by its hash only", func(t *testing.T) {
 			assert.True(t, auth.IsAccessToken(secret))
 
-			list, err := svc.AccessTokens(ctx)
+			list, err := svc.AccessTokens(ctx, auth.Principal{})
 			require.NoError(t, err)
 			require.Len(t, list, 1)
 			assert.Equal(t, tok.ID, list[0].ID)
@@ -124,7 +124,7 @@ func TestAccessTokens(t *testing.T) {
 		})
 
 		t.Run("WHEN it is revoked", func(t *testing.T) {
-			require.NoError(t, svc.RevokeAccessToken(ctx, tok.ID))
+			require.NoError(t, svc.RevokeAccessToken(ctx, auth.Principal{}, tok.ID))
 			_, err := svc.AuthenticateToken(ctx, auth.Request{}, secret)
 
 			t.Run("THEN it stops working at once", func(t *testing.T) {
@@ -132,13 +132,13 @@ func TestAccessTokens(t *testing.T) {
 			})
 
 			t.Run("AND revoking it again says it is not there", func(t *testing.T) {
-				assert.ErrorIs(t, svc.RevokeAccessToken(ctx, tok.ID), auth.ErrNotFound)
+				assert.ErrorIs(t, svc.RevokeAccessToken(ctx, auth.Principal{}, tok.ID), auth.ErrNotFound)
 			})
 		})
 	})
 
 	t.Run("GIVEN a name that breaks the rules", func(t *testing.T) {
-		_, _, err := svc.CreateAccessToken(ctx, "  ")
+		_, _, err := svc.CreateAccessToken(ctx, auth.Principal{}, "  ")
 
 		t.Run("THEN no token is created", func(t *testing.T) {
 			var ve *errkind.ValidationError
@@ -156,7 +156,7 @@ func TestAccessTokens_throttling(t *testing.T) {
 
 		c := &clock{now: time.Date(2026, 10, 12, 9, 0, 0, 0, time.UTC)}
 		svc := newService(t, ctx, c)
-		_, secret, err := svc.CreateAccessToken(ctx, "Extension, laptop")
+		_, secret, err := svc.CreateAccessToken(ctx, auth.Principal{}, "Extension, laptop")
 		require.NoError(t, err)
 
 		return c, svc, secret

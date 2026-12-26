@@ -33,6 +33,10 @@ type OIDC struct {
 	// AllowedUsers and AllowedGroups say who gets in (see auth.AccessRule).
 	AllowedUsers  []string
 	AllowedGroups []string
+
+	// AdminUsers and AdminGroups say who is an administrator; they get in too.
+	AdminUsers  []string
+	AdminGroups []string
 }
 
 // Enabled reports whether single sign-on is on.
@@ -49,6 +53,8 @@ func loadOIDC() (OIDC, error) {
 		GroupsClaim:   env("GAMEVAULT_OIDC_GROUPS_CLAIM", "groups"),
 		AllowedUsers:  splitList(env("GAMEVAULT_OIDC_ALLOWED_USERS", "")),
 		AllowedGroups: splitList(env("GAMEVAULT_OIDC_ALLOWED_GROUPS", "")),
+		AdminUsers:    splitList(env("GAMEVAULT_OIDC_ADMIN_USERS", "")),
+		AdminGroups:   splitList(env("GAMEVAULT_OIDC_ADMIN_GROUPS", "")),
 	}
 	if !o.Enabled() {
 		return OIDC{}, nil
@@ -74,7 +80,7 @@ func (o OIDC) validate() error {
 		return errors.New("GAMEVAULT_OIDC_NAME must not be empty: it is the text of the sign-in button")
 	}
 
-	if len(o.AllowedUsers) == 0 && len(o.AllowedGroups) == 0 {
+	if len(o.AllowedUsers)+len(o.AllowedGroups)+len(o.AdminUsers)+len(o.AdminGroups) == 0 {
 		return errors.New("say who may sign in with GAMEVAULT_OIDC_ALLOWED_GROUPS or GAMEVAULT_OIDC_ALLOWED_USERS (\"*\" allows everyone the provider signs in)")
 	}
 

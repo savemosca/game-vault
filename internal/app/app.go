@@ -96,6 +96,9 @@ type App struct {
 
 	// NotifyDaily tells the keys whose deadline comes near and the releases out today.
 	NotifyDaily *notify.Daily
+
+	// vaults are the other users'; nil in their own App.
+	vaults *vaults
 }
 
 // Option configures Build.
@@ -110,6 +113,9 @@ type options struct {
 	now     port.Clock
 	version string
 	sending bool
+
+	newPlugins func() (Plugins, error)
+	startJobs  func(*App)
 }
 
 // WithPlugins sets the integrations (none by default).
@@ -143,6 +149,13 @@ func WithVersion(v string) Option { return func(o *options) { o.version = v } }
 // connection's Test sends then.
 func WithSending(on bool) Option { return func(o *options) { o.sending = on } }
 
+// WithUserVaults lets users other than the owner in, each with a vault of their own. Every vault gets its
+// own plugins, because they keep store sessions in memory, and startJobs is called with each one once
+// it is open. Without it only the main vault is served.
+func WithUserVaults(newPlugins func() (Plugins, error), startJobs func(*App)) Option {
+	return func(o *options) { o.newPlugins, o.startJobs = newPlugins, startJobs }
+}
+
 // Build wires Game Vault over an open database, in the folders of cfg, logging to log and to
 // logFiles. It applies the saved log and security settings (and -reset-auth) before returning, so
 // background jobs started afterwards already follow them.
@@ -160,13 +173,6 @@ func Build(ctx context.Context, cfg config.Config, db *sqlite.DB, logFiles *logf
 		opt(&o)
 	}
 
-	// One clock for every service: a scan's report, the copies the catalog dates for it and the
-	// covers' and prices' dates must never disagree because two services read different clocks.
-	now := o.now
-
-	// Outbound adapters
-	games := sqlite.NewGameRepository(db)
-	sources := sqlite.NewSourceRepository(db)
 	settingsRepo := sqlite.NewSettingsRepository(db)
 
 	if len(cfg.TrustedNetworks) > 0 {
@@ -178,27 +184,89 @@ func Build(ctx context.Context, cfg config.Config, db *sqlite.DB, logFiles *logf
 		settingsRepo.DefaultTrustedNetworks = trusted.TrustedNetworks
 	}
 
-	assets, err := gamedata.Open(cfg.GameDataDir())
-	if err != nil {
-		return nil, err
-	}
-
-	photos, err := photostore.Open(cfg.PhotosDir())
-	if err != nil {
-		return nil, err
-	}
-
-	backupPhotos, err := photostore.Open(filepath.Join(cfg.BackupDir(), "photos"))
-	if err != nil {
-		return nil, err
-	}
-
-	// Application services
 	logsSvc := logs.NewService(settingsRepo, logFiles, logFiles)
 	if err := logsSvc.Init(ctx); err != nil {
 		return nil, fmt.Errorf("applying log settings: %w", err)
 	}
 
+	vault, handlers, err := buildVault(cfg, db, log, o)
+	if err != nil {
+		return nil, err
+	}
+
+	// The saved certificate setting must be applied before any background job starts: until then
+	// requests would ignore it.
+	authOpts := []auth.Option{auth.WithEvents(vault.Notify)}
+	if cfg.OIDC.Enabled() {
+		authOpts = append(authOpts, auth.WithSingleSignOn(oidc.New(cfg.OIDC), cfg.OIDC.Name, domainauth.AccessRule{
+			Users:  cfg.OIDC.AllowedUsers,
+			Groups: cfg.OIDC.AllowedGroups,
+		}, domainauth.AccessRule{
+			Users:  cfg.OIDC.AdminUsers,
+			Groups: cfg.OIDC.AdminGroups,
+		}))
+	}
+
+	authSvc := auth.NewService(sqlite.NewAuthRepository(db), settingsRepo, o.hasher, o.certs, o.now, log, authOpts...)
+	if cfg.ResetAuth {
+		if err := authSvc.ResetAuthentication(ctx); err != nil {
+			return nil, fmt.Errorf("resetting authentication: %w", err)
+		}
+	}
+
+	if err := authSvc.Init(ctx); err != nil {
+		return nil, fmt.Errorf("applying security settings: %w", err)
+	}
+
+	httpOpts := rpc.Options{
+		UIDir:       cfg.UIDir,
+		CORSOrigins: cfg.CORSOrigins,
+		Log:         log,
+	}
+
+	if o.newPlugins != nil {
+		vault.vaults = newVaults(cfg, log, o, authSvc)
+		httpOpts.Vault = vault.vaults.handler
+	}
+
+	vault.Handler = rpc.NewHTTPHandler(rpc.Handlers{
+		VaultHandlers: handlers,
+		Logs:          rpc.NewLogHandler(logsSvc),
+		Auth:          rpc.NewAuthHandler(authSvc),
+		AuthService:   authSvc,
+	}, httpOpts)
+
+	return vault, nil
+}
+
+// buildVault wires the services of one vault over its own database and folders. The App it returns has
+// no Handler yet.
+func buildVault(cfg config.Config, db *sqlite.DB, log *slog.Logger, o options) (*App, rpc.VaultHandlers, error) {
+	// One clock for every service: a scan's report, the copies the catalog dates for it and the
+	// covers' and prices' dates must never disagree because two services read different clocks.
+	now := o.now
+
+	// Outbound adapters
+	games := sqlite.NewGameRepository(db)
+	sources := sqlite.NewSourceRepository(db)
+	settingsRepo := sqlite.NewSettingsRepository(db)
+
+	assets, err := gamedata.Open(cfg.GameDataDir())
+	if err != nil {
+		return nil, rpc.VaultHandlers{}, err
+	}
+
+	photos, err := photostore.Open(cfg.PhotosDir())
+	if err != nil {
+		return nil, rpc.VaultHandlers{}, err
+	}
+
+	backupPhotos, err := photostore.Open(filepath.Join(cfg.BackupDir(), "photos"))
+	if err != nil {
+		return nil, rpc.VaultHandlers{}, err
+	}
+
+	// Application services
 	// The providers' configuration is read once, on first use, and then kept in memory.
 	registry := providers.NewRegistry(sqlite.NewProviderRepository(db), o.plugins.Providers(),
 		providers.WithClock(now), providers.WithLogger(log))
@@ -246,56 +314,25 @@ func Build(ctx context.Context, cfg config.Config, db *sqlite.DB, logFiles *logf
 	notifyDaily := notify.NewDaily(games, notifyStore, homeSvc, notifySvc,
 		notify.WithDailyClock(now), notify.WithDailyLogger(log))
 
-	// The saved certificate setting must be applied before any background job starts: until then
-	// requests would ignore it.
-	authOpts := []auth.Option{auth.WithEvents(notifySvc)}
-	if cfg.OIDC.Enabled() {
-		authOpts = append(authOpts, auth.WithSingleSignOn(oidc.New(cfg.OIDC), cfg.OIDC.Name, domainauth.AccessRule{
-			Users:  cfg.OIDC.AllowedUsers,
-			Groups: cfg.OIDC.AllowedGroups,
-		}))
-	}
-
-	authSvc := auth.NewService(sqlite.NewAuthRepository(db), settingsRepo, o.hasher, o.certs, now, log, authOpts...)
-	if cfg.ResetAuth {
-		if err := authSvc.ResetAuthentication(ctx); err != nil {
-			return nil, fmt.Errorf("resetting authentication: %w", err)
-		}
-	}
-
-	if err := authSvc.Init(ctx); err != nil {
-		return nil, fmt.Errorf("applying security settings: %w", err)
-	}
-
-	// Inbound adapter
-	handler := rpc.NewHTTPHandler(rpc.Handlers{
-		Auth:        rpc.NewAuthHandler(authSvc),
-		AuthService: authSvc,
-		Games:       rpc.NewGameHandler(catalogSvc, mediaSvcs.Details, linkStores, syncSvc),
-		Sources:     rpc.NewSourceHandler(syncSvc),
-		System:      rpc.NewSystemHandler(systemSvc, transferSvc),
-		Logs:        rpc.NewLogHandler(logsSvc),
-		MediaRPC:    rpc.NewMediaHandler(registry, mediaSvcs.Covers, mediaSvcs.Details, mediaSvcs.Identifier),
-		Covers:      mediaSvcs.Covers,
-		Assets:      mediaSvcs.Assets,
-		Photos:      mediaSvcs.Photos,
-		Proxy:       mediaSvcs.Proxy,
-		Valuation:   rpc.NewValuationHandler(valuationSvc),
-		Fields:      rpc.NewFieldHandler(fieldsSvc),
-		Health:      rpc.NewHealthHandler(healthSvc),
-		Ownership:   rpc.NewOwnershipHandler(ownershipSvc),
-		Home:        rpc.NewHomeHandler(homeSvc),
-		Catalog:     rpc.NewCatalogHandler(),
-
+	handlers := rpc.VaultHandlers{
+		Games:         rpc.NewGameHandler(catalogSvc, mediaSvcs.Details, linkStores, syncSvc),
+		Sources:       rpc.NewSourceHandler(syncSvc),
+		System:        rpc.NewSystemHandler(systemSvc, transferSvc),
+		MediaRPC:      rpc.NewMediaHandler(registry, mediaSvcs.Covers, mediaSvcs.Details, mediaSvcs.Identifier),
+		Covers:        mediaSvcs.Covers,
+		Assets:        mediaSvcs.Assets,
+		Photos:        mediaSvcs.Photos,
+		Proxy:         mediaSvcs.Proxy,
+		Valuation:     rpc.NewValuationHandler(valuationSvc),
+		Fields:        rpc.NewFieldHandler(fieldsSvc),
+		Health:        rpc.NewHealthHandler(healthSvc),
+		Ownership:     rpc.NewOwnershipHandler(ownershipSvc),
+		Home:          rpc.NewHomeHandler(homeSvc),
+		Catalog:       rpc.NewCatalogHandler(),
 		Notifications: rpc.NewNotificationHandler(notifySvc),
-	}, rpc.Options{
-		UIDir:       cfg.UIDir,
-		CORSOrigins: cfg.CORSOrigins,
-		Log:         log,
-	})
+	}
 
 	return &App{
-		Handler:       handler,
 		Sync:          syncSvc,
 		Valuation:     valuationSvc,
 		Media:         mediaSvcs,
@@ -304,7 +341,7 @@ func Build(ctx context.Context, cfg config.Config, db *sqlite.DB, logFiles *logf
 		Notify:        notifySvc,
 		NotifyWatcher: notifyWatcher,
 		NotifyDaily:   notifyDaily,
-	}, nil
+	}, handlers, nil
 }
 
 // noPlugins is the default: no integrations at all.

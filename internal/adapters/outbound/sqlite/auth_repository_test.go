@@ -84,43 +84,44 @@ func TestAuthRepository_users(t *testing.T) {
 	t.Run("GIVEN a repository with no user", func(t *testing.T) {
 		r := NewAuthRepository(openTest(t))
 
-		t.Run("WHEN the first user is asked for", func(t *testing.T) {
-			_, err := r.FirstUser(ctx)
+		t.Run("WHEN the owner is asked for", func(t *testing.T) {
+			_, err := r.Owner(ctx)
 
 			t.Run("THEN it is not found", func(t *testing.T) {
 				assert.ErrorIs(t, err, auth.ErrNotFound)
 			})
 		})
 
-		t.Run("WHEN two users are saved, the newer one first", func(t *testing.T) {
-			older := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+		t.Run("WHEN the owner and an older user with another vault are saved", func(t *testing.T) {
+			created := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 			require.NoError(t, r.SaveUser(ctx, auth.User{
 				ID:        "u2",
-				Username:  "newer",
-				CreatedAt: older.Add(time.Hour),
-				UpdatedAt: older.Add(time.Hour),
+				Username:  "guest",
+				Vault:     "u2",
+				CreatedAt: created.Add(-time.Hour),
+				UpdatedAt: created.Add(-time.Hour),
 			}))
 			require.NoError(t, r.SaveUser(ctx, auth.User{
 				ID:        "u1",
-				Username:  "older",
-				CreatedAt: older,
-				UpdatedAt: older,
+				Username:  "owner",
+				CreatedAt: created,
+				UpdatedAt: created,
 			}))
 
-			t.Run("THEN the first user is the oldest one", func(t *testing.T) {
-				u, err := r.FirstUser(ctx)
+			t.Run("THEN the owner is the user of the main vault", func(t *testing.T) {
+				u, err := r.Owner(ctx)
 				require.NoError(t, err)
 				assert.Equal(t, "u1", u.ID)
 			})
 
 			t.Run("AND each user is found by name and by id", func(t *testing.T) {
-				byName, err := r.UserByUsername(ctx, "newer")
+				byName, err := r.UserByUsername(ctx, "guest")
 				require.NoError(t, err)
 				assert.Equal(t, "u2", byName.ID)
 
 				byID, err := r.UserByID(ctx, "u1")
 				require.NoError(t, err)
-				assert.Equal(t, "older", byID.Username)
+				assert.Equal(t, "owner", byID.Username)
 			})
 		})
 	})

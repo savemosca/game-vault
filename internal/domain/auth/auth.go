@@ -1,7 +1,8 @@
 // Package auth holds access control: who may use Game Vault and how they are recognized.
 //
-// There is one user, who signs in with a password or through a single sign-on provider (see
-// Identity). Authentication is either required for everyone, or not
+// Users sign in with a password or through a single sign-on provider (see Identity). Each has a vault
+// of their own: catalog, sources and settings. The owner's is the main one, also served to trusted
+// networks. Authentication is either required for everyone, or not
 // required for requests from trusted networks (by default only this computer). Requests that
 // come through a proxy, or that name the server by a host name instead of an address, never count
 // as coming from a trusted network.
@@ -33,6 +34,7 @@ var (
 	ErrSSOOff          = errkind.New(errkind.Precondition, "single sign-on is not configured")
 	ErrSSOFailed       = errkind.New(errkind.Unauthenticated, "the single sign-on provider did not confirm who you are; try again")
 	ErrSSONotAllowed   = errkind.New(errkind.PermissionDenied, "this account is not allowed to use Game Vault")
+	ErrUsernameTaken   = errkind.New(errkind.AlreadyExists, "another user has that name; choose another")
 	ErrLockout         = errkind.New(errkind.Precondition, "create a user before making authentication required, or you would lock yourself out")
 )
 
@@ -204,14 +206,33 @@ type Principal struct {
 	Name   string
 	UserID string // session only
 
+	// Vault is whose catalog the caller works on: MainVault or a User.Vault.
+	Vault string
+
+	// Admin reports that the caller may change the server's settings and read its logs.
+	Admin bool
+
 	// TokenID is the access token's id (token only).
 	TokenID string
 }
 
-// User is the account for username/password login.
+// MainVault is the vault of the owner, the first user.
+const MainVault = ""
+
+// User is an account.
 type User struct {
 	ID       string
 	Username string
+
+	// Vault is MainVault for the owner, and the user's ID for everyone else.
+	Vault string
+
+	// Admin reports that the user may change the server's settings and read its logs.
+	Admin bool
+
+	// SSOID is who the user is at the single sign-on provider (Identity.ID), empty when they never
+	// signed in with it.
+	SSOID string
 
 	// PasswordHash is empty when the user was created by single sign-on and set no password.
 	PasswordHash string
@@ -262,14 +283,25 @@ func ValidatePassword(password string) error {
 	return nil
 }
 
-// NewUser creates a user from an already hashed password, or an empty hash for a user without one.
-func NewUser(username, hash string, now time.Time) User {
+// NewOwner creates the owner, an administrator with the main vault, from an already hashed password
+// (or an empty hash for a user without one).
+func NewOwner(username, hash string, now time.Time) User {
+	u := NewUser(username, now)
+	u.Vault, u.Admin, u.PasswordHash = MainVault, true, hash
+
+	return u
+}
+
+// NewUser creates a user without a password, with a vault of their own.
+func NewUser(username string, now time.Time) User {
+	id := uuid.Must(uuid.NewV7()).String()
+
 	return User{
-		ID:           uuid.Must(uuid.NewV7()).String(),
-		Username:     username,
-		PasswordHash: hash,
-		CreatedAt:    now,
-		UpdatedAt:    now,
+		ID:        id,
+		Username:  username,
+		Vault:     id,
+		CreatedAt: now,
+		UpdatedAt: now,
 	}
 }
 
@@ -288,8 +320,8 @@ func (s Session) Expired(now time.Time) bool { return !now.Before(s.ExpiresAt) }
 
 // Repository is the persistence port for users and sessions.
 type Repository interface {
-	// CountUsers returns how many users exist.
-	CountUsers(ctx context.Context) (int, error)
+	// Users returns every user, oldest first.
+	Users(ctx context.Context) ([]User, error)
 
 	// UserByUsername returns the user with that username, or ErrNotFound.
 	UserByUsername(ctx context.Context, username string) (User, error)
@@ -297,8 +329,11 @@ type Repository interface {
 	// UserByID returns the user with that id, or ErrNotFound.
 	UserByID(ctx context.Context, id string) (User, error)
 
-	// FirstUser returns the only user, or ErrNotFound when none was created yet.
-	FirstUser(ctx context.Context) (User, error)
+	// UserBySSOID returns the user with that id at the single sign-on provider, or ErrNotFound.
+	UserBySSOID(ctx context.Context, id string) (User, error)
+
+	// Owner returns the user of the main vault, or ErrNotFound when none was created yet.
+	Owner(ctx context.Context) (User, error)
 
 	// SaveUser creates or updates a user.
 	SaveUser(ctx context.Context, u User) error
@@ -318,8 +353,8 @@ type Repository interface {
 	// DeleteExpiredSessions removes the sessions that expired before now.
 	DeleteExpiredSessions(ctx context.Context, now time.Time) error
 
-	// AccessTokens returns every access token, newest first.
-	AccessTokens(ctx context.Context) ([]AccessToken, error)
+	// AccessTokens returns the access tokens of a vault, newest first.
+	AccessTokens(ctx context.Context, vault string) ([]AccessToken, error)
 
 	// AccessTokenByHash returns the access token whose secret has that hash, or ErrNotFound.
 	AccessTokenByHash(ctx context.Context, hash string) (AccessToken, error)
@@ -330,8 +365,8 @@ type Repository interface {
 	// TouchAccessToken records when an access token was last used.
 	TouchAccessToken(ctx context.Context, id string, at time.Time) error
 
-	// DeleteAccessToken removes an access token (revoking it), or returns ErrNotFound.
-	DeleteAccessToken(ctx context.Context, id string) error
+	// DeleteAccessToken removes an access token of a vault (revoking it), or returns ErrNotFound.
+	DeleteAccessToken(ctx context.Context, vault, id string) error
 }
 
 // SettingsRepository is the persistence port for the security settings.

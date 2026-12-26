@@ -33,10 +33,10 @@ Keep this folder private, back it up somewhere only you can read, and never shar
   this computer get in without a password.
 - **The Docker image** listens on every address of the container and lets in your private networks
   (192.168.x.x, 10.x.x.x…) without a password until you change that in **System → Security**.
-- **In System → Security** you create the one user and choose whether a password is required
+- **In System → Security** you create the owner and choose whether a password is required
   everywhere or only outside your trusted networks.
-- **Single sign-on** (OpenID Connect, off by default) lets in only the groups or users you list, all of
-  them as the one user. See "Single sign-on" in [docs/technical.md](docs/technical.md).
+- **Single sign-on** (OpenID Connect, off by default) lets in only the groups or users you list, each
+  with a catalog and store sign-ins of their own, which other users cannot see in the app. See "Single sign-on" in [docs/technical.md](docs/technical.md).
 - **Never trusted, whatever the settings:** requests that come through a proxy (they carry
   forwarding headers), and requests that address Game Vault by a host name instead of an IP
   address. The first rule keeps a proxied caller from looking local; the second stops DNS rebinding

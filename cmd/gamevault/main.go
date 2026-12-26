@@ -89,32 +89,29 @@ func run() error {
 	vault, err := app.Build(ctx, cfg, db, logFiles, log,
 		app.WithPlugins(plugins), app.WithCertificatePolicy(certs), app.WithVersion(version),
 		// A copy of the config holds the connections' real secrets: a test server never sends.
-		app.WithSending(!cfg.NoUnattended))
+		app.WithSending(!cfg.NoUnattended),
+		app.WithUserVaults(
+			func() (app.Plugins, error) { return newPlugins(log) },
+			func(vault *app.App) { startJobs(ctx, cfg, vault) },
+		))
 	if err != nil {
 		return err
 	}
 
-	// Background jobs (only after Build applied the TLS policy and the security settings).
-	// Every job that makes requests nobody asked for at that moment is off with -no-unattended. The
-	// auto-linker stays on: without the details scanner it only searches games a person opened.
+	defer func() {
+		if err := vault.Close(); err != nil {
+			log.Error("closing the users' databases", "error", err)
+		}
+	}()
+
 	if cfg.NoUnattended {
 		log.Warn("scheduled scans, keep-alives, price estimates, the background details scan and the home page's deals and releases and notifications are off (-no-unattended)")
-	} else {
-		go vault.Sync.RunScheduler(ctx, time.Minute, 30*time.Minute)
-		go vault.Sync.RunKeepAlive(ctx, time.Minute, 10*time.Minute)
-		go vault.Valuation.RunScheduler(ctx)
-		go vault.Media.Details.RunScanner(ctx, 2*time.Second) // 2-4 s apart: gentle enough for the strictest store API (Steam: ~200 requests / 5 min)
-		go vault.Home.Run(ctx)                                // deals every 6 h, releases every 24 h, ±10 %
-		go vault.Notify.Run(ctx)                              // delivers the queued notifications
-		go vault.NotifyWatcher.Run(ctx)                       // Health's problems, checked every minute
-		go vault.NotifyDaily.Run(ctx)                         // expiring keys and releases out, once a day
 	}
 
-	go vault.Media.AutoLinks.Run(ctx, 2*time.Second) // one game at a time, jittered, after cover downloads
-	go vault.Media.Photos.RunCleanup(ctx, time.Hour, 24*time.Hour)
+	startJobs(ctx, cfg, vault)
 
-	if cfg.BackupInterval > 0 {
-		go vault.System.RunScheduledBackups(ctx, cfg.BackupInterval)
+	if err := vault.OpenUserVaults(ctx); err != nil {
+		return err
 	}
 
 	ln, err := net.Listen("tcp", cfg.Addr)
@@ -147,4 +144,28 @@ func run() error {
 	log.Info("game vault stopped")
 
 	return nil
+}
+
+// startJobs starts the background jobs of a vault (only after Build applied the TLS policy and the
+// security settings). Every job that makes requests nobody asked for at that moment is off with
+// -no-unattended. The auto-linker stays on: without the details scanner it only searches games a
+// person opened.
+func startJobs(ctx context.Context, cfg config.Config, vault *app.App) {
+	if !cfg.NoUnattended {
+		go vault.Sync.RunScheduler(ctx, time.Minute, 30*time.Minute)
+		go vault.Sync.RunKeepAlive(ctx, time.Minute, 10*time.Minute)
+		go vault.Valuation.RunScheduler(ctx)
+		go vault.Media.Details.RunScanner(ctx, 2*time.Second) // 2-4 s apart: gentle enough for the strictest store API (Steam: ~200 requests / 5 min)
+		go vault.Home.Run(ctx)                                // deals every 6 h, releases every 24 h, ±10 %
+		go vault.Notify.Run(ctx)                              // delivers the queued notifications
+		go vault.NotifyWatcher.Run(ctx)                       // Health's problems, checked every minute
+		go vault.NotifyDaily.Run(ctx)                         // expiring keys and releases out, once a day
+	}
+
+	go vault.Media.AutoLinks.Run(ctx, 2*time.Second) // one game at a time, jittered, after cover downloads
+	go vault.Media.Photos.RunCleanup(ctx, time.Hour, 24*time.Hour)
+
+	if cfg.BackupInterval > 0 {
+		go vault.System.RunScheduledBackups(ctx, cfg.BackupInterval)
+	}
 }

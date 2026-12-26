@@ -52,10 +52,10 @@ const (
 type Status struct {
 	Principal *auth.Principal
 
-	// SetupRequired reports that no user exists yet.
+	// SetupRequired reports that the owner does not exist yet.
 	SetupRequired bool
 
-	// CanSetup reports that no user exists and the caller is on a trusted network.
+	// CanSetup reports that the owner does not exist and the caller is on a trusted network.
 	CanSetup bool
 
 	// Trusted reports that the request comes straight from a trusted network.
@@ -93,6 +93,11 @@ type Service struct {
 	sso     IdentityProvider
 	ssoName string
 	ssoRule auth.AccessRule
+	admins  auth.AccessRule
+
+	// creating is held while a user is looked for and created, so two first sign-ins at once cannot
+	// both become the owner or take the same name.
+	creating gosync.Mutex
 }
 
 // failureLog throttles one kind of credential: after maxFailures failures within failureWindow
@@ -230,6 +235,8 @@ func (s *Service) Authenticate(ctx context.Context, r auth.Request) (auth.Princi
 		return auth.Principal{
 			Method: auth.MethodTrusted,
 			Name:   "trusted network",
+			Vault:  auth.MainVault,
+			Admin:  true,
 		}, nil
 	}
 
@@ -260,12 +267,31 @@ func (s *Service) fromSession(ctx context.Context, r auth.Request) (auth.Princip
 		}
 	}
 
+	return sessionPrincipal(u), true
+}
+
+func sessionPrincipal(u auth.User) auth.Principal {
 	return auth.Principal{
 		Method: auth.MethodSession,
 		Name:   u.Username,
 		UserID: u.ID,
-	}, true
+		Vault:  u.Vault,
+		Admin:  u.Admin,
+	}
 }
+
+// hasOwner reports whether the owner exists.
+func (s *Service) hasOwner(ctx context.Context) (bool, error) {
+	_, err := s.repo.Owner(ctx)
+	if errors.Is(err, auth.ErrNotFound) {
+		return false, nil
+	}
+
+	return err == nil, err
+}
+
+// Users returns every user, oldest first.
+func (s *Service) Users(ctx context.Context) ([]auth.User, error) { return s.repo.Users(ctx) }
 
 func (s *Service) trusted(ctx context.Context, r auth.Request) (bool, error) {
 	settings, err := s.settings.Auth(ctx)
@@ -278,7 +304,7 @@ func (s *Service) trusted(ctx context.Context, r auth.Request) (bool, error) {
 
 // Status reports who the caller is and whether first-time setup is possible.
 func (s *Service) Status(ctx context.Context, r auth.Request) (Status, error) {
-	n, err := s.repo.CountUsers(ctx)
+	owned, err := s.hasOwner(ctx)
 	if err != nil {
 		return Status{}, err
 	}
@@ -289,8 +315,8 @@ func (s *Service) Status(ctx context.Context, r auth.Request) (Status, error) {
 	}
 
 	st := Status{
-		SetupRequired: n == 0,
-		CanSetup:      n == 0 && trusted,
+		SetupRequired: !owned,
+		CanSetup:      !owned && trusted,
 		Trusted:       trusted,
 		SSOName:       s.ssoName,
 	}
@@ -303,7 +329,7 @@ func (s *Service) Status(ctx context.Context, r auth.Request) (Status, error) {
 	return st, nil
 }
 
-// Setup creates the user. Only allowed from a trusted network, so nobody else can claim an empty
+// Setup creates the owner. Only allowed from a trusted network, so nobody else can claim an empty
 // installation. Returns a session token.
 func (s *Service) Setup(ctx context.Context, r auth.Request, username, password string) (string, auth.Principal, error) {
 	if ok, err := s.trusted(ctx, r); err != nil {
@@ -312,16 +338,20 @@ func (s *Service) Setup(ctx context.Context, r auth.Request, username, password 
 		return "", auth.Principal{}, auth.ErrSetupNotTrusted
 	}
 
-	n, err := s.repo.CountUsers(ctx)
-	if err != nil {
-		return "", auth.Principal{}, err
-	}
+	s.creating.Lock()
+	defer s.creating.Unlock()
 
-	if n > 0 {
+	if owned, err := s.hasOwner(ctx); err != nil {
+		return "", auth.Principal{}, err
+	} else if owned {
 		return "", auth.Principal{}, auth.ErrSetupDone
 	}
 
 	if err := auth.ValidateCredentials(username, password); err != nil {
+		return "", auth.Principal{}, err
+	}
+
+	if err := s.nameFree(ctx, username); err != nil {
 		return "", auth.Principal{}, err
 	}
 
@@ -330,7 +360,7 @@ func (s *Service) Setup(ctx context.Context, r auth.Request, username, password 
 		return "", auth.Principal{}, err
 	}
 
-	u := auth.NewUser(username, hash, s.now())
+	u := auth.NewOwner(username, hash, s.now())
 	if err := s.repo.SaveUser(ctx, u); err != nil {
 		return "", auth.Principal{}, err
 	}
@@ -338,6 +368,20 @@ func (s *Service) Setup(ctx context.Context, r auth.Request, username, password 
 	s.log.Info("user created", "username", username)
 
 	return s.newSession(ctx, u, r)
+}
+
+// nameFree returns ErrUsernameTaken when a user already has the name.
+func (s *Service) nameFree(ctx context.Context, username string) error {
+	_, err := s.repo.UserByUsername(ctx, username)
+	if errors.Is(err, auth.ErrNotFound) {
+		return nil
+	}
+
+	if err != nil {
+		return err
+	}
+
+	return auth.ErrUsernameTaken
 }
 
 // Login checks credentials and opens a session. Failed attempts are throttled globally.
@@ -390,11 +434,7 @@ func (s *Service) newSession(ctx context.Context, u auth.User, r auth.Request) (
 		UserAgent:  truncate(r.UserAgent, 200),
 	})
 
-	return token, auth.Principal{
-		Method: auth.MethodSession,
-		Name:   u.Username,
-		UserID: u.ID,
-	}, err
+	return token, sessionPrincipal(u), err
 }
 
 // SessionTTL is how long a login lasts; adapters use it for the cookie lifetime.
@@ -409,15 +449,15 @@ func (s *Service) Logout(ctx context.Context, token string) error {
 	return s.repo.DeleteSession(ctx, auth.HashToken(token))
 }
 
-// CreateAccessToken creates an access token named name and returns it with its secret. The
+// CreateAccessToken creates an access token named name for the caller's vault and returns it with its secret. The
 // secret is shown once and never stored: only its hash is.
-func (s *Service) CreateAccessToken(ctx context.Context, name string) (auth.AccessToken, string, error) {
+func (s *Service) CreateAccessToken(ctx context.Context, p auth.Principal, name string) (auth.AccessToken, string, error) {
 	random := make([]byte, auth.TokenBytes)
 	if _, err := rand.Read(random); err != nil {
 		return auth.AccessToken{}, "", err
 	}
 
-	t, secret, err := auth.NewAccessToken(name, random, s.now())
+	t, secret, err := auth.NewAccessToken(p.Vault, name, random, s.now())
 	if err != nil {
 		return auth.AccessToken{}, "", err
 	}
@@ -431,14 +471,14 @@ func (s *Service) CreateAccessToken(ctx context.Context, name string) (auth.Acce
 	return t, secret, nil
 }
 
-// AccessTokens lists the access tokens, newest first.
-func (s *Service) AccessTokens(ctx context.Context) ([]auth.AccessToken, error) {
-	return s.repo.AccessTokens(ctx)
+// AccessTokens lists the access tokens of the caller's vault, newest first.
+func (s *Service) AccessTokens(ctx context.Context, p auth.Principal) ([]auth.AccessToken, error) {
+	return s.repo.AccessTokens(ctx, p.Vault)
 }
 
-// RevokeAccessToken deletes an access token: the next request that carries it is refused.
-func (s *Service) RevokeAccessToken(ctx context.Context, id string) error {
-	if err := s.repo.DeleteAccessToken(ctx, id); err != nil {
+// RevokeAccessToken deletes an access token of the caller's vault: the next request that carries it is refused.
+func (s *Service) RevokeAccessToken(ctx context.Context, p auth.Principal, id string) error {
+	if err := s.repo.DeleteAccessToken(ctx, p.Vault, id); err != nil {
 		return err
 	}
 
@@ -481,6 +521,7 @@ func (s *Service) AuthenticateToken(ctx context.Context, r auth.Request, secret 
 		Method:  auth.MethodToken,
 		Name:    t.Name,
 		TokenID: t.ID,
+		Vault:   t.Vault,
 	}, nil
 }
 
@@ -509,7 +550,7 @@ func (s *Service) ChangePassword(ctx context.Context, p auth.Principal, username
 			return auth.ErrBadCredentials
 		}
 	case auth.MethodTrusted:
-		u, err = s.repo.FirstUser(ctx)
+		u, err = s.repo.Owner(ctx)
 		if err != nil {
 			return err
 		}
@@ -520,6 +561,16 @@ func (s *Service) ChangePassword(ctx context.Context, p auth.Principal, username
 	if username = strings.TrimSpace(username); username != "" && username != u.Username {
 		if err := auth.ValidateCredentials(username, next); err != nil {
 			return err
+		}
+
+		s.creating.Lock()
+		defer s.creating.Unlock()
+
+		// Only the letters' case may change without the name being somebody else's.
+		if !strings.EqualFold(username, u.Username) {
+			if err := s.nameFree(ctx, username); err != nil {
+				return err
+			}
 		}
 
 		u.Username = username
@@ -538,14 +589,21 @@ func (s *Service) ChangePassword(ctx context.Context, p auth.Principal, username
 	return s.repo.DeleteUserSessions(ctx, u.ID)
 }
 
-// User returns the user (auth.ErrNotFound when none was created yet).
-func (s *Service) User(ctx context.Context) (auth.User, error) { return s.repo.FirstUser(ctx) }
+// User returns the caller's user: the signed-in one, or the owner for a trusted network
+// (auth.ErrNotFound when none was created yet).
+func (s *Service) User(ctx context.Context, p auth.Principal) (auth.User, error) {
+	if p.Method == auth.MethodSession {
+		return s.repo.UserByID(ctx, p.UserID)
+	}
+
+	return s.repo.Owner(ctx)
+}
 
 // Settings returns the security settings.
 func (s *Service) Settings(ctx context.Context) (auth.Settings, error) { return s.settings.Auth(ctx) }
 
-// UpdateSettings validates and saves the security settings. Requiring authentication needs a user
-// to exist, so the owner cannot lock themselves out.
+// UpdateSettings validates and saves the security settings. Requiring authentication needs the
+// owner to exist, so the owner cannot lock themselves out.
 func (s *Service) UpdateSettings(ctx context.Context, in auth.Settings) (auth.Settings, error) {
 	in, err := in.Normalize()
 	if err != nil {
@@ -553,12 +611,12 @@ func (s *Service) UpdateSettings(ctx context.Context, in auth.Settings) (auth.Se
 	}
 
 	if in.Authentication == auth.AuthRequired {
-		n, err := s.repo.CountUsers(ctx)
+		owned, err := s.hasOwner(ctx)
 		if err != nil {
 			return in, err
 		}
 
-		if n == 0 {
+		if !owned {
 			return in, auth.ErrLockout
 		}
 	}

@@ -3,12 +3,16 @@ package auth
 import (
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 )
 
 // Identity is a person as a single sign-on provider describes them, once the provider's answer was
 // verified.
 type Identity struct {
+	// Issuer is the provider's address: a subject is only unique at its provider.
+	Issuer string
+
 	// Subject is the provider's own id for the person: unique and never reused.
 	Subject string
 
@@ -22,11 +26,14 @@ type Identity struct {
 	Groups        []string
 }
 
-// anyone in AllowedUsers lets in everyone the provider signs in.
+// ID identifies the person among every provider.
+func (id Identity) ID() string { return id.Issuer + " " + id.Subject }
+
+// anyone in AccessRule.Users lets in everyone the provider signs in.
 const anyone = "*"
 
-// AccessRule says which people of a single sign-on provider may use Game Vault. A person needs to
-// match one entry of either list; an empty rule lets nobody in.
+// AccessRule picks people of a single sign-on provider, such as those who may use Game Vault. A person needs to
+// match one entry of either list; an empty rule picks nobody.
 type AccessRule struct {
 	// Users are subjects or verified email addresses, or "*" for everyone the provider signs in.
 	Users []string
@@ -35,10 +42,10 @@ type AccessRule struct {
 	Groups []string
 }
 
-// Empty reports whether the rule lets nobody in.
+// Empty reports whether the rule picks nobody.
 func (a AccessRule) Empty() bool { return len(a.Users) == 0 && len(a.Groups) == 0 }
 
-// Allows reports whether the person may use Game Vault. An address the provider did not verify is
+// Allows reports whether the rule picks the person. An address the provider did not verify is
 // ignored: at some providers anybody can claim any address.
 func (a AccessRule) Allows(id Identity) bool {
 	for _, u := range a.Users {
@@ -76,4 +83,16 @@ func (id Identity) Username() string {
 	}
 
 	return fallbackUsername
+}
+
+// NumberedUsername returns the name itself for 1 and the name with the number after it for the rest,
+// still a valid username.
+func NumberedUsername(name string, n int) string {
+	if n <= 1 {
+		return name
+	}
+
+	suffix := "-" + strconv.Itoa(n)
+
+	return name[:min(len(name), maxUsername-len(suffix))] + suffix
 }

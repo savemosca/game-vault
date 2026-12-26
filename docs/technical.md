@@ -252,20 +252,47 @@ only, since a secret in a flag would show in the list of processes:
 | `GAMEVAULT_OIDC_REDIRECT_URL` | required | Game Vault's address followed by `/auth/oidc/callback`; register the same one at the provider |
 | `GAMEVAULT_OIDC_ALLOWED_GROUPS` | none | Comma-separated values of the groups claim |
 | `GAMEVAULT_OIDC_ALLOWED_USERS` | none | Comma-separated subjects (`sub`) or email addresses, or `*` for everyone the provider signs in |
+| `GAMEVAULT_OIDC_ADMIN_GROUPS` | none | Like the allowed groups, for administrators |
+| `GAMEVAULT_OIDC_ADMIN_USERS` | none | Like the allowed users, for administrators |
 | `GAMEVAULT_OIDC_NAME` | `SSO` | What the sign-in button calls the provider |
 | `GAMEVAULT_OIDC_SCOPES` | `openid profile email` | Separated by spaces; some providers need `groups` too |
 | `GAMEVAULT_OIDC_GROUPS_CLAIM` | `groups` | |
 
-- **Who gets in** must be said: without allowed groups or users Game Vault does not start. One match in
+- **Who gets in** must be said: without allowed or administrator groups or users Game Vault does not start. One match in
   either list is enough. An email address counts only when the provider sends `email_verified`, and
   `preferred_username` never does, because people can often change it. Entra ID sends no
   `email_verified`: use groups or subjects there.
-- **There is still one user.** Everyone allowed signs in as that user, with full access. If there is
-  none, the first sign-in creates it, without a password; one can be set in **System → Security**.
+- **Each person is a user**, created on their first sign-in, without a password; one can be set in
+  **System → Security**. See [Users](#users).
+- **Administrators** are the people of `GAMEVAULT_OIDC_ADMIN_GROUPS` or `GAMEVAULT_OIDC_ADMIN_USERS`, who
+  get in even when they are not in the allowed lists. It is checked at every sign-in. Without those
+  settings the owner is the only administrator.
+- **The first administrator to sign in becomes the owner**: they take over the catalog of an
+  installation that used a password until then. Without administrators configured, the first person to
+  sign in to an empty installation is the owner, and an owner with a password is never taken over.
+- A person is recognized by the issuer and `sub`. Some providers give another `sub` to each client, so
+  registering Game Vault again there makes everyone a new user.
 - Everything is read from the ID token (signature, issuer, audience, expiry and nonce are checked); the
   provider's tokens are not kept. Removing someone at the provider stops new sign-ins, but a session
   already open lasts up to 30 days: changing the password closes all of them.
 - Single sign-on does not turn off the password nor the trusted networks: see `-trusted-networks`.
+
+### Users
+
+Every user has a **vault**: their own catalog, sources, providers' keys, custom fields, notifications,
+photos and backups. Nothing is shared and nobody sees another user's, administrators included, in the
+app; whoever can read the config directory can read them all.
+
+- **The owner** is the first user. Their vault is `gamevault.db` and the folders next to it, as in an
+  installation with one user. Requests from trusted networks that did not sign in are the owner's: with
+  several users, leave no network trusted.
+- **Everyone else's vault** is the same files again in `users/<id>/`, created on their first sign-in. It is
+  Game Vault built again on another database (`internal/app/vaults.go`), so no query has to filter by
+  user, and all vaults are open while the server runs, for their scans and backups.
+- **Administrators** also change the security settings and read the logs, which tell what everyone does.
+- Users other than the owner come from single sign-on only. To remove one, stop them at the provider,
+  revoke their session by removing their row of `users`, and delete their folder.
+- Going back to a version without users keeps the owner's vault only.
 
 The log level and log rotation are set in the UI (**Logs** page) and stored in the database. The defaults are `info`, 10 MB per file, and 5 files kept.
 
@@ -282,6 +309,7 @@ state, like `/config` in Sonarr or Radarr. It is git-ignored.
 | `photos/` | The photos of your copies. They exist nowhere else: back them up with the database |
 | `backups/` | Database snapshots and their photo store (see [Backups](#backups)) |
 | `logs/` | Server logs, rotated by size (limits set on the Logs page) |
+| `users/` | The vaults of the users other than the owner, each with this same layout (see [Users](#users)) |
 | `game-data/` | One folder per game (`<title> [<id>]`): `cover-<system>-<hash>.jpg` per edition (and `.missing` markers), sheet screenshots, trailer posters and `assets.json` (where each image came from). Downloaded again when missing: safe to delete |
 
 To back up Game Vault by hand, stop it and copy the whole directory; `game-data/` can be left out.

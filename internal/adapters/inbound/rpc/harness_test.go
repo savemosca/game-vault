@@ -387,8 +387,11 @@ func newServerWithOIDC(t *testing.T, sso config.OIDC, p sync.Provider, opts ...a
 		app.WithHasher(passwordhash.Bcrypt{Cost: 4}), // the lowest cost: tests sign in often
 		app.WithDiskSpace(nil),                       // the test machine's free space is not under test
 		app.WithVersion("test"),
+		app.WithUserVaults(func() (app.Plugins, error) { return testPlugins{sources: []sync.Provider{p}}, nil }, nil),
 	}, opts...)...)
 	require.NoError(t, err)
+
+	t.Cleanup(func() { vault.Close() })
 
 	srv := httptest.NewServer(vault.Handler)
 	t.Cleanup(srv.Close)

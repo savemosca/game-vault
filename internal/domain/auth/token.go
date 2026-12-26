@@ -31,6 +31,9 @@ type AccessToken struct {
 	// Name says where the token is used ("Extension, laptop").
 	Name string
 
+	// Vault is whose games the token looks up.
+	Vault string
+
 	// Hash is HashToken of the secret.
 	Hash      string
 	CreatedAt time.Time
@@ -39,10 +42,10 @@ type AccessToken struct {
 	LastUsedAt time.Time
 }
 
-// NewAccessToken creates a token named name from random bytes (at least TokenBytes, from a
+// NewAccessToken creates a token named name for a vault from random bytes (at least TokenBytes, from a
 // cryptographic source) and returns it with its secret: TokenPrefix and the bytes in unpadded
 // base64url.
-func NewAccessToken(name string, random []byte, now time.Time) (AccessToken, string, error) {
+func NewAccessToken(vault, name string, random []byte, now time.Time) (AccessToken, string, error) {
 	name, err := normalizeTokenName(name)
 	if err != nil {
 		return AccessToken{}, "", err
@@ -57,6 +60,7 @@ func NewAccessToken(name string, random []byte, now time.Time) (AccessToken, str
 	return AccessToken{
 		ID:        uuid.Must(uuid.NewV7()).String(),
 		Name:      name,
+		Vault:     vault,
 		Hash:      HashToken(secret),
 		CreatedAt: now,
 	}, secret, nil

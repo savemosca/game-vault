@@ -21,13 +21,13 @@ import { HealthProvider, useHealth } from './state/Health';
 import { AppDataProvider, useAppData } from './state/AppData';
 
 /** Settings pages, grouped in the sidebar and behind "Settings" on phones. */
-const SETTINGS: { route: Page; icon: IconName }[] = [
+const SETTINGS: { route: Page; icon: IconName; admin?: boolean }[] = [
   { route: 'sources', icon: 'sources' },
   { route: 'providers', icon: 'providers' },
   { route: 'notifications', icon: 'bell' },
   { route: 'fields', icon: 'fields' },
   { route: 'system', icon: 'system' },
-  { route: 'logs', icon: 'logs' },
+  { route: 'logs', icon: 'logs', admin: true },
 ];
 
 /** The page the address names (#/library, #/scan, #/sources/<id>…) and what to open on it. A new
@@ -76,7 +76,7 @@ function Shell() {
           <NavLink route="library" icon="library" active={route === 'library'} count={games.length} />
           <NavLink route="scan" icon="scan" active={route === 'scan'} />
           <p className="side-group">{t('nav.settings')}</p>
-          {SETTINGS.map((s) => <NavLink key={s.route} route={s.route} icon={s.icon} active={route === s.route} dot={s.route === 'system' ? health : null} />)}
+          {SETTINGS.filter((s) => !s.admin || principal.admin).map((s) => <NavLink key={s.route} route={s.route} icon={s.icon} active={route === s.route} dot={s.route === 'system' ? health : null} />)}
         </nav>
         <div className="side-foot">
           {principal.method === 'session' && (
@@ -103,7 +103,7 @@ function Shell() {
             {route === 'notifications' && <NotificationsPage target={target} />}
             {route === 'fields' && <FieldsPage />}
             {route === 'system' && <SystemPage target={target} />}
-            {route === 'logs' && <LogsPage />}
+            {route === 'logs' && principal.admin && <LogsPage />}
             {route === 'settings' && <SettingsIndex health={health} />}
           </>
         )}
@@ -158,7 +158,7 @@ function SettingsIndex({ health }: { health: 'error' | 'warning' | null }) {
     <div className="page">
       <PageHeader title={t('nav.settings')} />
       <ul className="settings-list">
-        {SETTINGS.map((s) => (
+        {SETTINGS.filter((s) => !s.admin || principal.admin).map((s) => (
           <li key={s.route}>
             <a href={`#/${s.route}`}><Icon name={s.icon} /><span>{t(`nav.${s.route}`)}</span>{s.route === 'system' && <HealthDot level={health} page={t('nav.system')} />}</a>
           </li>

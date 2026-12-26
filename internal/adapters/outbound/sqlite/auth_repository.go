@@ -16,30 +16,49 @@ type AuthRepository struct{ db *DB }
 // NewAuthRepository returns the repository backed by db.
 func NewAuthRepository(db *DB) *AuthRepository { return &AuthRepository{db: db} }
 
-// CountUsers returns how many users exist.
-func (r *AuthRepository) CountUsers(ctx context.Context) (int, error) {
-	var n int
+const userColumns = `id, username, password_hash, vault, admin, sso_id, created_at, updated_at`
 
-	err := r.db.conn(ctx).QueryRowContext(ctx, `SELECT COUNT(*) FROM users`).Scan(&n)
-
-	return n, err
-}
-
-// user reads the first user the clause selects. The clause follows "FROM users" (a WHERE, an
-// ORDER BY…), so each lookup writes only the part that differs.
-func (r *AuthRepository) user(ctx context.Context, clause string, args ...any) (auth.User, error) {
+func scanUser(row scanner) (auth.User, error) {
 	var (
 		u                auth.User
 		created, updated string
 	)
 
-	err := r.db.conn(ctx).QueryRowContext(ctx, `SELECT id, username, password_hash, created_at, updated_at FROM users `+clause, args...).
-		Scan(&u.ID, &u.Username, &u.PasswordHash, &created, &updated)
+	err := row.Scan(&u.ID, &u.Username, &u.PasswordHash, &u.Vault, &u.Admin, &u.SSOID, &created, &updated)
+	u.CreatedAt, u.UpdatedAt = parseTime(created), parseTime(updated)
+
+	return u, err
+}
+
+// Users returns every user, oldest first.
+func (r *AuthRepository) Users(ctx context.Context) ([]auth.User, error) {
+	rows, err := r.db.conn(ctx).QueryContext(ctx, `SELECT `+userColumns+` FROM users ORDER BY created_at, id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []auth.User
+
+	for rows.Next() {
+		u, err := scanUser(rows)
+		if err != nil {
+			return nil, err
+		}
+
+		out = append(out, u)
+	}
+
+	return out, rows.Err()
+}
+
+// user reads the first user the clause selects. The clause follows "FROM users" (a WHERE, an
+// ORDER BY…), so each lookup writes only the part that differs.
+func (r *AuthRepository) user(ctx context.Context, clause string, args ...any) (auth.User, error) {
+	u, err := scanUser(r.db.conn(ctx).QueryRowContext(ctx, `SELECT `+userColumns+` FROM users `+clause, args...))
 	if errors.Is(err, sql.ErrNoRows) {
 		return u, auth.ErrNotFound
 	}
-
-	u.CreatedAt, u.UpdatedAt = parseTime(created), parseTime(updated)
 
 	return u, err
 }
@@ -54,16 +73,22 @@ func (r *AuthRepository) UserByID(ctx context.Context, id string) (auth.User, er
 	return r.user(ctx, `WHERE id = ?`, id)
 }
 
-// FirstUser returns the oldest user: Game Vault has one user.
-func (r *AuthRepository) FirstUser(ctx context.Context) (auth.User, error) {
-	return r.user(ctx, `ORDER BY created_at LIMIT 1`)
+// UserBySSOID returns the user with the given id at the single sign-on provider.
+func (r *AuthRepository) UserBySSOID(ctx context.Context, id string) (auth.User, error) {
+	return r.user(ctx, `WHERE sso_id = ? AND sso_id <> ''`, id)
 }
 
-// SaveUser inserts or updates a user.
+// Owner returns the user of the main vault, the oldest one.
+func (r *AuthRepository) Owner(ctx context.Context) (auth.User, error) {
+	return r.user(ctx, `WHERE vault = ? ORDER BY created_at LIMIT 1`, auth.MainVault)
+}
+
+// SaveUser inserts or updates a user. The vault of an existing user never changes.
 func (r *AuthRepository) SaveUser(ctx context.Context, u auth.User) error {
-	_, err := r.db.conn(ctx).ExecContext(ctx, `INSERT INTO users (id, username, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?, ?)
-		ON CONFLICT(id) DO UPDATE SET username = excluded.username, password_hash = excluded.password_hash, updated_at = excluded.updated_at`,
-		u.ID, u.Username, u.PasswordHash, formatTime(u.CreatedAt), formatTime(u.UpdatedAt))
+	_, err := r.db.conn(ctx).ExecContext(ctx, `INSERT INTO users (`+userColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT(id) DO UPDATE SET username = excluded.username, password_hash = excluded.password_hash,
+			admin = excluded.admin, sso_id = excluded.sso_id, updated_at = excluded.updated_at`,
+		u.ID, u.Username, u.PasswordHash, u.Vault, u.Admin, u.SSOID, formatTime(u.CreatedAt), formatTime(u.UpdatedAt))
 
 	return err
 }
@@ -113,29 +138,29 @@ func (r *AuthRepository) DeleteExpiredSessions(ctx context.Context, now time.Tim
 	return err
 }
 
-// tokenRow is a *sql.Row or *sql.Rows positioned on an access token.
-type tokenRow interface {
+// scanner is a *sql.Row or *sql.Rows positioned on a user or an access token.
+type scanner interface {
 	// Scan copies the row's columns into dest.
 	Scan(dest ...any) error
 }
 
-const accessTokenColumns = `id, name, token_hash, created_at, last_used_at`
+const accessTokenColumns = `id, name, vault, token_hash, created_at, last_used_at`
 
-func scanAccessToken(row tokenRow) (auth.AccessToken, error) {
+func scanAccessToken(row scanner) (auth.AccessToken, error) {
 	var (
 		t             auth.AccessToken
 		created, used string
 	)
 
-	err := row.Scan(&t.ID, &t.Name, &t.Hash, &created, &used)
+	err := row.Scan(&t.ID, &t.Name, &t.Vault, &t.Hash, &created, &used)
 	t.CreatedAt, t.LastUsedAt = parseTime(created), parseTime(used)
 
 	return t, err
 }
 
-// AccessTokens returns every access token, newest first.
-func (r *AuthRepository) AccessTokens(ctx context.Context) ([]auth.AccessToken, error) {
-	rows, err := r.db.conn(ctx).QueryContext(ctx, `SELECT `+accessTokenColumns+` FROM access_tokens ORDER BY created_at DESC, id DESC`)
+// AccessTokens returns the access tokens of a vault, newest first.
+func (r *AuthRepository) AccessTokens(ctx context.Context, vault string) ([]auth.AccessToken, error) {
+	rows, err := r.db.conn(ctx).QueryContext(ctx, `SELECT `+accessTokenColumns+` FROM access_tokens WHERE vault = ? ORDER BY created_at DESC, id DESC`, vault)
 	if err != nil {
 		return nil, err
 	}
@@ -167,8 +192,8 @@ func (r *AuthRepository) AccessTokenByHash(ctx context.Context, hash string) (au
 
 // SaveAccessToken creates an access token.
 func (r *AuthRepository) SaveAccessToken(ctx context.Context, t auth.AccessToken) error {
-	_, err := r.db.conn(ctx).ExecContext(ctx, `INSERT INTO access_tokens (`+accessTokenColumns+`) VALUES (?, ?, ?, ?, ?)`,
-		t.ID, t.Name, t.Hash, formatTime(t.CreatedAt), optionalTime(t.LastUsedAt))
+	_, err := r.db.conn(ctx).ExecContext(ctx, `INSERT INTO access_tokens (`+accessTokenColumns+`) VALUES (?, ?, ?, ?, ?, ?)`,
+		t.ID, t.Name, t.Vault, t.Hash, formatTime(t.CreatedAt), optionalTime(t.LastUsedAt))
 
 	return err
 }
@@ -179,9 +204,9 @@ func (r *AuthRepository) TouchAccessToken(ctx context.Context, id string, at tim
 	return err
 }
 
-// DeleteAccessToken removes an access token, or returns auth.ErrNotFound when there is none with that id.
-func (r *AuthRepository) DeleteAccessToken(ctx context.Context, id string) error {
-	res, err := r.db.conn(ctx).ExecContext(ctx, `DELETE FROM access_tokens WHERE id = ?`, id)
+// DeleteAccessToken removes an access token of a vault, or returns auth.ErrNotFound when there is none with that id.
+func (r *AuthRepository) DeleteAccessToken(ctx context.Context, vault, id string) error {
+	res, err := r.db.conn(ctx).ExecContext(ctx, `DELETE FROM access_tokens WHERE id = ? AND vault = ?`, id, vault)
 	if err != nil {
 		return err
 	}
