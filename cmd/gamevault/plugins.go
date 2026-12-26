@@ -16,6 +16,7 @@ import (
 	"gamevault/internal/adapters/outbound/igdb"
 	"gamevault/internal/adapters/outbound/itad"
 	"gamevault/internal/adapters/outbound/itch"
+	"gamevault/internal/adapters/outbound/nintendo"
 	"gamevault/internal/adapters/outbound/ntfy"
 	"gamevault/internal/adapters/outbound/playstation"
 	"gamevault/internal/adapters/outbound/steam"
@@ -46,6 +47,7 @@ func newPlugins(log *slog.Logger) (*plugin.Registry, error) {
 		ubisoft.Plugin(log),
 		xbox.Plugin(log),
 		playstation.Plugin(log),
+		nintendo.Plugin(log),
 		amazon.Plugin(),
 		itch.Plugin(log),
 		// Key sellers

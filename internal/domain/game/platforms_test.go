@@ -43,6 +43,7 @@ func TestVocabulary_valuesNeverChange(t *testing.T) {
 		{SystemXboxOne, "Xbox One"},
 		{SystemXbox360, "Xbox 360"},
 		{SystemXbox, "Xbox"},
+		{SystemSwitch2, "Switch 2"},
 		{SystemSwitch, "Switch"},
 		{SystemWiiU, "Wii U"},
 		{SystemWii, "Wii"},
@@ -63,6 +64,7 @@ func TestVocabulary_valuesNeverChange(t *testing.T) {
 		{LinkAmazon, "amazon"},
 		{LinkItch, "itch"},
 		{LinkPSN, "psn"},
+		{LinkNintendo, "nintendo"},
 	} {
 		assert.Equal(t, tc.want, tc.constant)
 	}
@@ -109,7 +111,7 @@ func TestKnownPlatforms(t *testing.T) {
 }
 
 func TestStoreLinks(t *testing.T) {
-	assert.Equal(t, []string{"steam", "epic", "gog", "ea", "battlenet", "ubisoft", "xbox", "itch", "amazon", "psn"}, StoreLinks())
+	assert.Equal(t, []string{"steam", "epic", "gog", "ea", "battlenet", "ubisoft", "xbox", "itch", "amazon", "psn", "nintendo"}, StoreLinks())
 }
 
 func TestIsPCStoreLink(t *testing.T) {

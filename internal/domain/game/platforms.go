@@ -96,6 +96,9 @@ const (
 	// SystemXbox is the original Xbox (see IsXboxSystem for the whole family).
 	SystemXbox = "Xbox"
 
+	// SystemSwitch2 is the Nintendo Switch 2.
+	SystemSwitch2 = "Switch 2"
+
 	// SystemSwitch is the Nintendo Switch.
 	SystemSwitch = "Switch"
 
@@ -154,6 +157,9 @@ const (
 
 	// LinkPSN is the key of PlayStation Store ids.
 	LinkPSN = "psn"
+
+	// LinkNintendo is the key of the application ids of Nintendo's virtual game cards.
+	LinkNintendo = "nintendo"
 )
 
 // platformInfo is what the domain knows about one platform.
@@ -185,8 +191,8 @@ var platforms = []platformInfo{
 	{PlatformRiot, SystemPC, ""},
 	{PlatformItch, SystemPC, LinkItch},
 	{PlatformAmazon, SystemPC, LinkAmazon},
-	{PlatformPlayStation, SystemPS4, LinkPSN}, // sells for several consoles: PS4 is the most likely
-	{PlatformNintendo, SystemSwitch, ""},      // likewise, the Switch
+	{PlatformPlayStation, SystemPS4, LinkPSN},      // sells for several consoles: PS4 is the most likely
+	{PlatformNintendo, SystemSwitch, LinkNintendo}, // likewise, the Switch
 }
 
 // platformNamed returns the known platform p names, ignoring case and surrounding spaces: a store,

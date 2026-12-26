@@ -153,7 +153,7 @@ var catalog = []System{
 	},
 	// Nintendo.
 	{
-		Name:    "Switch 2",
+		Name:    SystemSwitch2,
 		Maker:   "Nintendo",
 		Kind:    SystemKindHome,
 		Year:    2025,

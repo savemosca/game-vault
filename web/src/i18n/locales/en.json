@@ -429,9 +429,15 @@
       "ubisoft": "Your Ubisoft Connect PC games",
       "xbox": "Games bought on the Microsoft Store",
       "playstation": "PS4 and PS5 games bought with your account",
+      "nintendo": "Digital Switch and Switch 2 games of your account",
       "amazon": "Games you bought or claimed with Prime Gaming",
       "fanatical": "Game keys, at your own risk: Fanatical's terms do not allow it",
       "itch": "Games you bought or claimed, with a personal API key"
+    },
+    "nintendo": {
+      "description": "Imports the digital Switch and Switch 2 games of your Nintendo Account (its virtual game cards). Cartridges, games lent to you, DLC and purchases for older consoles (3DS, Wii U) are not in that list. Nintendo has no official way for other apps to read it: Game Vault signs in like the Nintendo Store app does and only reads.",
+      "link": "Link of the \"Select this person\" button",
+      "linkHelp": "1. Open the page above and sign in to your Nintendo Account.\n2. You reach a page with a red \"Select this person\" button. Do not click it: right-click it (or press and hold on a phone) and copy the link. It starts with `npf5c38e31cd085304b://auth`.\n3. Paste the link here and press Test connection or Save right away: it works once and expires within minutes.\nThe page above changes every time Game Vault starts: if it fails, reload this page and open it again.\nGame Vault keeps a session that lasts two years. Never share that link: it gives access to your Nintendo Account."
     },
     "amazon": {
       "description": "Imports the games in your Amazon Games library: the ones you bought and the ones you claimed with Prime Gaming. It signs in like the Amazon Games launcher does and only reads your library. Prime Gaming codes for other stores (GOG, Epic…) are not part of it: those games appear when you scan that store.",

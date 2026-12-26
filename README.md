@@ -79,7 +79,7 @@ rebuilt with `task screenshots`.</sub>
 
 | | How it gets in |
 |---|---|
-| Steam, Epic Games Store, GOG, Battle.net, EA app, Ubisoft Connect, Xbox / Microsoft Store, PlayStation (PS4, PS5), Amazon Games (Prime Gaming), itch.io | Imported from your account and rescanned automatically |
+| Steam, Epic Games Store, GOG, Battle.net, EA app, Ubisoft Connect, Xbox / Microsoft Store, PlayStation (PS4, PS5), Nintendo eShop (Switch, Switch 2), Amazon Games (Prime Gaming), itch.io | Imported from your account and rescanned automatically |
 | Humble Bundle keys (Steam, Epic, GOG, Ubisoft, EA… keys) | Imported from your Humble Bundle account, with their redeem deadlines |
 | Fanatical keys ⚠️ | Imported from your Fanatical account, **at your own risk**: Fanatical's terms do not allow other apps to read your account, and it could suspend it. You have to accept that in its settings before it works |
 | Physical games of consoles, handhelds and classic computers of every generation (NES, Mega Drive, PS1, Xbox 360, Switch…), with their region | Barcode scan from the phone, or typed in |
