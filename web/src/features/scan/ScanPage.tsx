@@ -11,6 +11,7 @@ import { CopyContent, CopyGrade, CopyRegion } from '../../gen/gamevault/v1/game_
 import { CopyKind, CopyStatus, describePhysical, emptyDetails, regionKey } from '../../lib/model';
 import { normalizeBarcode } from '../../lib/barcode.ts';
 import { recall, remember } from '../../lib/storage';
+import { useAuth } from '../auth/AuthGate';
 import { useAppData } from '../../state/AppData';
 import GameDetail from '../library/GameDetail';
 import { ContentsToggles, GradeSelect, LocationInput, RegionSelect } from '../library/PhysicalInputs';
@@ -52,7 +53,8 @@ function initialCamera(): boolean {
   return window.isSecureContext && window.matchMedia('(pointer: coarse)').matches;
 }
 
-const LIST_KEY = 'gamevault.scanList';
+/** Where the list is kept: one per user, as several may share this browser. */
+const listKey = (user: string) => `gamevault.scanList.${user}`;
 const MUTED_KEY = 'gamevault.scanMuted';
 const SEND_CHUNK = 200;
 
@@ -89,9 +91,10 @@ export default function ScanPage() {
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [camera, setCamera] = useState(initialCamera);
+  const user = useAuth().principal.name;
   const [muted, setMuted] = useState(() => recall(MUTED_KEY) === '1');
   const [defaults, setDefaults] = useState<Defaults>(loadDefaults);
-  const [rows, setRows] = useState<Row[]>(() => loadRows(recall(LIST_KEY)));
+  const [rows, setRows] = useState<Row[]>(() => loadRows(recall(listKey(user))));
   const rowsRef = useRef(rows);
   const [notice, setNotice] = useState<{ tone: 'warn' | 'error'; text: string } | null>(null);
   const [sending, setSending] = useState(false);
@@ -113,11 +116,11 @@ export default function ScanPage() {
     if (next === rowsRef.current) return;
     rowsRef.current = next;
     setRows(next);
-    if (!remember(LIST_KEY, saveRows(next)) && !warnedStorage.current) {
+    if (!remember(listKey(user), saveRows(next)) && !warnedStorage.current) {
       warnedStorage.current = true;
       setNotice({ tone: 'warn', text: tRef.current('scan.list.noStorage') });
     }
-  }, []);
+  }, [user]);
 
   const queue = useMemo(() => createLookupQueue(
     (c: string) => lookupClient.identifyBarcode({ barcode: c }).then(toAnswer),

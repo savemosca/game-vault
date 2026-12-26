@@ -1040,7 +1040,7 @@ At `debug` level every RPC call is logged.
 
 ## Access control
 
-Like Sonarr and Radarr, there is one user with a password and a few settings, in
+Like Sonarr and Radarr, there are users and a few settings, in
 **System → Security**:
 
 | Setting | Values | Default |
