@@ -11,6 +11,8 @@ export function PendingStrip({ games, issues }: { games: Game[]; issues: HealthI
   const { t } = useTranslation();
   const items = useMemo(() => pendingItems(games, issues, new Date()), [games, issues]);
 
+  // An empty collection is not "all caught up": the page already says how to start.
+  if (!items.length && !games.length) return null;
   if (!items.length) return <p className="muted home-caught-up home-pad">{t('home.pending.none')}</p>;
 
   const when = (days: number) => (days === 0 ? t('home.pending.today') : t('home.pending.inDays', { count: days }));

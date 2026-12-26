@@ -28,6 +28,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const [status, setStatus] = useState<GetAuthStatusResponse | null>(null);
   const [error, setError] = useState('');
+  const [usePassword, setUsePassword] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -64,8 +65,11 @@ export default function AuthGate({ children }: { children: ReactNode }) {
           <p>{t('auth.notAllowed.noUser')}</p>
           <button onClick={refresh}>{t('auth.retry')}</button>
         </div>
+      ) : status.ssoName && !usePassword ? (
+        // Only whoever set a password needs the form: it stays out of the way (and of a phone's keyboard).
+        <button type="button" className="link auth-other" onClick={() => setUsePassword(true)}>{t('auth.sso.usePassword')}</button>
       ) : (
-        <CredentialsForm mode="login" onDone={refresh} />
+        <CredentialsForm mode="login" intro={!status.ssoName} onDone={refresh} />
       )}
     </Screen>
   );
@@ -108,13 +112,16 @@ function SingleSignOn({ name }: { name: string }) {
 
   return (
     <div className="card auth-form">
+      <h2>{t('auth.login.title')}</h2>
+      <p className="muted">{t('auth.sso.intro', { name })}</p>
       {error && <Alert tone="error">{t(`auth.sso.errors.${error}`, { name })}</Alert>}
       <a className="button primary" href={`${baseUrl}/auth/oidc/login`}>{t('auth.sso.submit', { name })}</a>
     </div>
   );
 }
 
-function CredentialsForm({ mode, onDone }: { mode: 'login' | 'setup'; onDone: () => void }) {
+/** The username and password form. Without `intro` it follows the single sign-on, which introduces the page. */
+function CredentialsForm({ mode, intro = true, onDone }: { mode: 'login' | 'setup'; intro?: boolean; onDone: () => void }) {
   const { t } = useTranslation();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -136,8 +143,8 @@ function CredentialsForm({ mode, onDone }: { mode: 'login' | 'setup'; onDone: ()
 
   return (
     <form className="card auth-form" onSubmit={submit}>
-      <h2>{t(`auth.${mode}.title`)}</h2>
-      <p className="muted">{t(`auth.${mode}.intro`)}</p>
+      <h2>{t(intro ? `auth.${mode}.title` : 'auth.sso.passwordTitle')}</h2>
+      {intro && <p className="muted">{t(`auth.${mode}.intro`)}</p>}
       <label>
         {t('auth.username')}
         <input autoFocus autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required />

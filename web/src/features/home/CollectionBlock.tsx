@@ -22,7 +22,18 @@ export function CollectionStats({ summary }: { summary: CollectionSummary }) {
   }, []);
 
   if (summary.games === 0) {
-    return <p className="muted home-pad">{t('home.collection.empty')} <a href="#/sources">{t('home.collection.start')}</a></p>;
+    return (
+      <div className="home-pad home-start">
+        <div className="empty">
+          <h2>{t('home.collection.empty')}</h2>
+          <p>{t('home.collection.start')}</p>
+          <div className="empty-actions">
+            <a className="button primary" href="#/sources">{t('home.collection.connect')}</a>
+            <a className="button" href="#/scan">{t('home.collection.scan')}</a>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   const n = (x: number) => x.toLocaleString(lang);

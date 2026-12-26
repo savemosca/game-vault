@@ -109,10 +109,12 @@
       "recent": "Añadidos recientemente",
       "systems": "Por sistema",
       "otherSystems": "Otros sistemas",
-      "empty": "Tu colección está vacía.",
-      "start": "Conecta una tienda o añade tu primer juego",
+      "empty": "Tu colección está vacía",
+      "start": "Conecta una tienda y sus juegos llegarán solos, o escanea las cajas de tu estantería.",
       "backlogRow": "En tu backlog",
-      "seeAll": "Ver todo"
+      "seeAll": "Ver todo",
+      "connect": "Conectar una tienda",
+      "scan": "Escanear una caja"
     }
   },
   "common": {
@@ -501,7 +503,9 @@
     "valueCopies_other": "{{count}} copias",
     "valueOther_one": "{{count}} estimación en otra moneda no se suma",
     "valueOther_other": "{{count}} estimaciones en otras monedas no se suman",
-    "valueNoCurrency": "Elige una moneda por defecto en Preferencias para sumar las estimaciones."
+    "valueNoCurrency": "Elige una moneda por defecto en Preferencias para sumar las estimaciones.",
+    "privateHint": "Este catálogo es solo tuyo: los demás usuarios tienen el suyo.",
+    "backupsHintUser": "Se hace una copia al día y se conservan las 14 más recientes (configurable). Para restaurar una, pídeselo a quien administra este Game Vault."
   },
   "logs": {
     "settings": "Logs y rotación",
@@ -880,12 +884,17 @@
         "unavailable": "No se puede contactar con {{name}}. Inténtalo de nuevo en un momento; el registro del servidor tiene los detalles.",
         "not_allowed": "Tu cuenta de {{name}} no tiene permiso para usar Game Vault.",
         "failed": "No se ha completado el inicio de sesión con {{name}}. Inténtalo de nuevo."
-      }
+      },
+      "intro": "Usa tu cuenta de {{name}}.",
+      "usePassword": "Entrar con contraseña",
+      "passwordTitle": "Entrar con contraseña"
     },
     "notAllowed": {
       "title": "Acceso no autorizado",
       "noUser": "Todavía no se ha creado ningún usuario. Abre Game Vault desde una red de confianza (por defecto, el ordenador donde se ejecuta, en http://127.0.0.1:8080) y créalo en Sistema → Seguridad."
-    }
+    },
+    "admin": "Admin",
+    "adminOnly": "Solo un administrador puede ver esta página."
   },
   "security": {
     "title": "Seguridad",
@@ -899,7 +908,7 @@
       "label": "Autenticación",
       "trusted_networks": "No obligatoria en redes de confianza",
       "required": "Obligatoria para todos",
-      "trusted_networksHelp": "Las peticiones desde las redes de confianza de abajo entran sin iniciar sesión; el resto inicia sesión con el usuario y la contraseña.",
+      "trusted_networksHelp": "Las peticiones desde las redes de confianza de abajo entran sin iniciar sesión, pero solo mientras seas el único usuario: en cuanto otra persona haya entrado, todos inician sesión.",
       "requiredHelp": "Todos inician sesión con el usuario y la contraseña, también este ordenador. Si olvidas la contraseña, arranca Game Vault con -reset-auth."
     },
     "networks": {
@@ -925,7 +934,8 @@
       "create": "Crear usuario",
       "change": "Guardar usuario",
       "created": "Usuario creado.",
-      "changed": "Usuario guardado; se han cerrado las demás sesiones."
+      "changed": "Usuario guardado; se han cerrado las demás sesiones.",
+      "firstPasswordIntro": "Aún no tienes contraseña. Pon una para entrar cuando el inicio de sesión único no funcione. Al ponerla se cierran todas las sesiones, también esta."
     },
     "tokens": {
       "title": "Tokens de acceso",

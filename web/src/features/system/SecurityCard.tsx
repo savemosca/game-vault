@@ -108,15 +108,15 @@ export default function SecurityCard() {
       </form>}
 
       <h3>{t('security.user.title')}</h3>
-      {data.ssoOnly ? <p className="muted small">{t('security.user.ssoOnly')}</p> : <UserForm hasUser={data.hasUser} username={data.username} askCurrent={data.hasPassword && principal.method === 'session'} onDone={async () => { await load(); await refresh(); }} />}
+      {data.ssoOnly ? <p className="muted small">{t('security.user.ssoOnly')}</p> : <UserForm hasUser={data.hasUser} username={data.username} askCurrent={data.hasPassword && principal.method === 'session'} firstPassword={data.hasUser && !data.hasPassword} onDone={async () => { await load(); await refresh(); }} />}
       <AccessTokens />
     </section>
   );
 }
 
 /** Creates the user, or changes its name and password. */
-function UserForm({ hasUser, username: initial, askCurrent, onDone }: {
-  hasUser: boolean; username: string; askCurrent: boolean; onDone: () => void;
+function UserForm({ hasUser, username: initial, askCurrent, firstPassword, onDone }: {
+  hasUser: boolean; username: string; askCurrent: boolean; firstPassword: boolean; onDone: () => void;
 }) {
   const { t } = useTranslation();
   const [username, setUsername] = useState(initial);
@@ -147,7 +147,7 @@ function UserForm({ hasUser, username: initial, askCurrent, onDone }: {
 
   return (
     <form className="grid grid-3" onSubmit={submit}>
-      <p className="muted small span-all">{t(hasUser ? 'security.user.changeIntro' : 'security.user.createIntro')}</p>
+      <p className="muted small span-all">{t(firstPassword ? 'security.user.firstPasswordIntro' : hasUser ? 'security.user.changeIntro' : 'security.user.createIntro')}</p>
       <label>
         {t('auth.username')}
         <input autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required minLength={3} />

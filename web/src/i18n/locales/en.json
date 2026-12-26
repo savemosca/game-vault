@@ -109,10 +109,12 @@
       "recent": "Recently added",
       "systems": "By system",
       "otherSystems": "Other systems",
-      "empty": "Your collection is empty.",
-      "start": "Connect a store or add your first game",
+      "empty": "Your collection is empty",
+      "start": "Connect a store and its games arrive on their own, or scan the boxes on your shelf.",
       "backlogRow": "In your backlog",
-      "seeAll": "See all"
+      "seeAll": "See all",
+      "connect": "Connect a store",
+      "scan": "Scan a box"
     }
   },
   "common": {
@@ -501,7 +503,9 @@
     "valueCopies_other": "{{count}} copies",
     "valueOther_one": "{{count}} estimate in another currency is not included",
     "valueOther_other": "{{count}} estimates in other currencies are not included",
-    "valueNoCurrency": "Choose a default currency in Preferences to add up the estimates."
+    "valueNoCurrency": "Choose a default currency in Preferences to add up the estimates.",
+    "privateHint": "This catalog is yours alone: other users have their own.",
+    "backupsHintUser": "A backup is made every day and the newest 14 are kept (configurable). To restore one, ask who runs this Game Vault."
   },
   "logs": {
     "settings": "Logging and rotation",
@@ -880,12 +884,17 @@
         "unavailable": "{{name}} cannot be reached. Try again in a moment; the server log has the details.",
         "not_allowed": "Your {{name}} account is not allowed to use Game Vault.",
         "failed": "Signing in with {{name}} did not finish. Try again."
-      }
+      },
+      "intro": "Use your {{name}} account.",
+      "usePassword": "Use a password instead",
+      "passwordTitle": "Sign in with a password"
     },
     "notAllowed": {
       "title": "Access not authorised",
       "noUser": "No user has been created yet. Open Game Vault from a trusted network (by default, the computer running it, at http://127.0.0.1:8080) and create one in System → Security."
-    }
+    },
+    "admin": "Admin",
+    "adminOnly": "Only an administrator can see this page."
   },
   "security": {
     "title": "Security",
@@ -899,7 +908,7 @@
       "label": "Authentication",
       "trusted_networks": "Not required on trusted networks",
       "required": "Required for everyone",
-      "trusted_networksHelp": "Requests from the trusted networks below get in without signing in; everyone else signs in with the user and password.",
+      "trusted_networksHelp": "Requests from the trusted networks below get in without signing in, but only while you are the only user: once somebody else has signed in, everyone signs in.",
       "requiredHelp": "Everyone signs in with the user and password, this computer included. If you forget the password, start Game Vault with -reset-auth."
     },
     "networks": {
@@ -925,7 +934,8 @@
       "create": "Create user",
       "change": "Save user",
       "created": "User created.",
-      "changed": "User saved; other sessions were signed out."
+      "changed": "User saved; other sessions were signed out.",
+      "firstPasswordIntro": "You have no password yet. Set one to get in when single sign-on is not working. Setting it signs out every session, this one too."
     },
     "tokens": {
       "title": "Access tokens",

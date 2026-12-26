@@ -1758,3 +1758,21 @@ select.currency { flex: 0 0 auto; width: auto; }
 .copy-fields > div:has(.field-chips) { align-items: center; }
 .copy-fields .field-chips { gap: 4px; margin: 0; }
 .copy-fields .field-chip { padding: 1px 9px; font-size: 12.5px; }
+
+/* Who is signed in: the sidebar's foot, and the phone's settings page. */
+.who { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.who .icon, .who > svg { flex: none; }
+.who-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-weight: 550; }
+.who-role { flex: none; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: var(--radius-pill); background: var(--surface-2); color: var(--muted); }
+.settings-who { margin: 0; }
+.auth-form p, .auth-form h2 { margin: 0; }
+.home-start { padding-top: 24px; }
+.auth-other { justify-self: center; min-height: 40px; }
+.empty h2 { margin: 0; }
+.empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 6px; }
+@media (max-width: 860px) {
+  /* The code gets a line of its own: next to three buttons there was no room to read it. */
+  .scanner-form { flex-wrap: wrap; }
+  .scanner-form .barcode-input { flex-basis: 100%; }
+  .scanner-form button[type="submit"] { flex: 1 1 auto; }
+}

@@ -81,7 +81,7 @@ function Shell() {
         <div className="side-foot">
           {principal.method === 'session' && (
             <div className="whoami">
-              <span title={t(`security.methods.${principal.method}`)}>{principal.name}</span>
+              <WhoAmI />
               {principal.method === 'session' && (
                 <button className="icon-button" onClick={logout} title={t('auth.logout')} aria-label={t('auth.logout')}><Icon name="logout" size={18} /></button>
               )}
@@ -103,7 +103,7 @@ function Shell() {
             {route === 'notifications' && <NotificationsPage target={target} />}
             {route === 'fields' && <FieldsPage />}
             {route === 'system' && <SystemPage target={target} />}
-            {route === 'logs' && principal.admin && <LogsPage />}
+            {route === 'logs' && (principal.admin ? <LogsPage /> : <Alert tone="error">{t('auth.adminOnly')}</Alert>)}
             {route === 'settings' && <SettingsIndex health={health} />}
           </>
         )}
@@ -116,6 +116,19 @@ function Shell() {
         <BottomLink route="settings" icon="settings" active={inSettings} label={t('nav.settings')} dot={health} />
       </nav>
     </div>
+  );
+}
+
+/** The signed-in user's name, and that they are an administrator. */
+function WhoAmI() {
+  const { t } = useTranslation();
+  const { principal } = useAuth();
+  return (
+    <span className="who" title={t(`security.methods.${principal.method}`)}>
+      <Icon name="user" size={18} />
+      <span className="who-name">{principal.name}</span>
+      {principal.admin && <span className="who-role">{t('auth.admin')}</span>}
+    </span>
   );
 }
 
@@ -164,6 +177,7 @@ function SettingsIndex({ health }: { health: 'error' | 'warning' | null }) {
           </li>
         ))}
       </ul>
+      {principal.method === 'session' && <p className="settings-who"><WhoAmI /></p>}
       <div className="settings-foot">
         <LanguageSwitcher />
         {principal.method === 'session' && <button onClick={logout}><Icon name="logout" size={18} /> {t('auth.logout')}</button>}

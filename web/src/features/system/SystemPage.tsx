@@ -14,6 +14,7 @@ import { issueHref, issueTitle, reasonText, sinceText } from '../../lib/health';
 import { parseHash } from '../../lib/route';
 import { replaceRoute } from '../../lib/useHashRoute';
 import { useHealth } from '../../state/Health';
+import { useAuth } from '../auth/AuthGate';
 import { useAppData } from '../../state/AppData';
 import SecurityCard from './SecurityCard';
 import { useAction } from '../../lib/useAction';
@@ -48,6 +49,7 @@ export default function SystemPage({ target }: {
 }) {
   const { t, i18n } = useTranslation();
   const fmt = useFormatters();
+  const { principal } = useAuth();
   const { reloadGames, preferences, reloadPreferences } = useAppData();
   const region = regionCurrency(i18n.language);
   // Until the user saves one, the region's currency is only proposed: CSV prices without a
@@ -163,7 +165,7 @@ export default function SystemPage({ target }: {
             <dt>{t('system.counts')}</dt><dd>{t('system.countsValue', { games: status.gameCount, copies: status.copyCount })}</dd>
           </dl>
         )}
-        <p className="muted small">{t('system.configHint')}</p>
+        <p className="muted small">{t(principal.admin ? 'system.configHint' : 'system.privateHint')}</p>
       </section>
 
 
@@ -232,7 +234,7 @@ export default function SystemPage({ target }: {
           </table>
         )}
         {photoStore > 0n && <p className="muted small">{t('system.photoStore', { size: fmt.bytes(photoStore) })}</p>}
-        <p className="muted small">{t('system.backupsHint')}</p>
+        <p className="muted small">{t(principal.admin ? 'system.backupsHint' : 'system.backupsHintUser')}</p>
       </section>
 
       <section className="card">
