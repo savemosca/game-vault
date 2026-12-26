@@ -21,4 +21,5 @@ test('"not found by" covers no result and an ambiguous one, in every language', 
   const read = (lang) => JSON.parse(readFileSync(new URL(`../src/i18n/locales/${lang}.json`, import.meta.url))).details.notFoundBy;
   assert.equal(read('en'), 'No clear match on {{providers}}');
   assert.equal(read('es'), 'Sin coincidencia clara en {{providers}}');
+  assert.equal(read('it'), 'Nessuna corrispondenza certa su {{providers}}');
 });

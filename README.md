@@ -48,8 +48,8 @@ device: there is nothing to install on your phone and no account in anyone's clo
   expire, sign-ins that failed, and problems that need your attention.
 - **A health check** tells you when something needs your attention: an account that signed you
   out, a failed backup, a service that is not answering, a disk running out of space.
-- A web app for desktop and phone browsers, in English and Spanish. Your data stays on your own
-  server.
+- A web app for desktop and phone browsers, in English, Spanish and Italian. Your data stays on
+  your own server.
 
 ## Screenshots
 

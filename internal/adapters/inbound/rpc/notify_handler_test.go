@@ -87,7 +87,7 @@ func TestNotifications_endToEnd(t *testing.T) {
 				Kind:  "collection.added",
 				Group: "activity",
 			}, res.Msg.Events[0])
-			assert.Equal(t, []string{"en", "es"}, res.Msg.Languages)
+			assert.Equal(t, []string{"en", "es", "it"}, res.Msg.Languages)
 			assert.Equal(t, schema.SecretPlaceholder, res.Msg.SecretPlaceholder)
 		})
 	})

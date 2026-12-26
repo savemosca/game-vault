@@ -13,6 +13,7 @@ test('a renewal is said in the largest unit that fits, in the UI language', () =
   assert.equal(renewsIn(later(5 * 3600 * 1000), now, 'en'), 'in 5 hours');
   assert.equal(renewsIn(later(20 * 60 * 1000), now, 'en'), 'in 20 minutes');
   assert.equal(renewsIn(later(27 * day), now, 'es'), 'dentro de 27 días');
+  assert.equal(renewsIn(later(27 * day), now, 'it'), 'tra 27 giorni');
 });
 
 test('each kind of problem has its own translated reason', () => {
@@ -24,8 +25,8 @@ test('each kind of problem has its own translated reason', () => {
   assert.equal(describeStatus({ kind: 'new_kind', message: 'Its own words' }, undefined, now, t, 'en'), 'Its own words');
 });
 
-test('every reason is translated in English and Spanish', () => {
-  for (const lang of ['en', 'es']) {
+test('every reason is translated in every language', () => {
+  for (const lang of ['en', 'es', 'it']) {
     const s = JSON.parse(readFileSync(new URL(`../src/i18n/locales/${lang}.json`, import.meta.url))).providerStatus;
     for (const key of ['quota', 'rateLimited', 'unavailable', 'settings']) {
       assert.ok(s[key], `${lang}: providerStatus.${key}`);

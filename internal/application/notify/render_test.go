@@ -212,18 +212,20 @@ func TestRender_texts(t *testing.T) {
 				assert.Equal(t, e, m.Event)
 			})
 
-			t.Run("WHEN it is rendered in Spanish THEN it is translated", func(t *testing.T) {
-				en := notify.Render(ctx, e, "en", address, w.catalog, w.covers)
-				es := notify.Render(ctx, e, "es", address, w.catalog, w.covers)
-				assert.NotEmpty(t, es.Title)
-				assert.NotEqual(t, en.Title, es.Title)
+			for name, lang := range map[string]string{"Spanish": "es", "Italian": "it"} {
+				t.Run("WHEN it is rendered in "+name+" THEN it is translated", func(t *testing.T) {
+					en := notify.Render(ctx, e, "en", address, w.catalog, w.covers)
+					other := notify.Render(ctx, e, lang, address, w.catalog, w.covers)
+					assert.NotEmpty(t, other.Title)
+					assert.NotEqual(t, en.Title, other.Title)
 
-				if en.Link != "" {
-					assert.NotEqual(t, en.LinkLabel, es.LinkLabel)
-				}
+					if en.Link != "" {
+						assert.NotEqual(t, en.LinkLabel, other.LinkLabel)
+					}
 
-				assert.Equal(t, en.Link, es.Link)
-			})
+					assert.Equal(t, en.Link, other.Link)
+				})
+			}
 
 			t.Run("WHEN the language is unknown THEN it is English", func(t *testing.T) {
 				m := notify.Render(ctx, e, "fr", address, w.catalog, w.covers)
@@ -438,6 +440,11 @@ func TestRender_issueDetails(t *testing.T) {
 			assert.Equal(t, "⚠ Example DB: Cupo mensual agotado; se renueva el 1 de noviembre", m.Title)
 		})
 
+		t.Run("OR in Italian THEN as an Italian date", func(t *testing.T) {
+			m := notify.Render(ctx, e, "it", "", w.catalog, w.covers)
+			assert.Equal(t, "⚠ Example DB: Richieste mensili esaurite; rinnovo: 1 novembre", m.Title)
+		})
+
 		t.Run("AND the stored event keeps the raw moment", func(t *testing.T) {
 			m := notify.Render(ctx, e, "en", "", w.catalog, w.covers)
 			got, ok := m.Event.Data.(event.Issue)
@@ -488,6 +495,9 @@ func TestRender_issueDetails(t *testing.T) {
 
 		es := notify.Render(ctx, failed, "es", "", w.catalog, w.covers)
 		assert.Contains(t, es.Title, "haz una ahora en Sistema → Copias de seguridad")
+
+		it := notify.Render(ctx, failed, "it", "", w.catalog, w.covers)
+		assert.Contains(t, it.Title, "eseguine uno ora in Sistema → Backup")
 	})
 
 	t.Run("GIVEN a resolved issue WHEN rendered THEN it is the title alone", func(t *testing.T) {

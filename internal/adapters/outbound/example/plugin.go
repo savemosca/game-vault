@@ -9,8 +9,8 @@
 //     link came from an account or was added by hand.
 //
 // A new plugin starts as a copy of this package: rename it, replace the API calls and the answer
-// shapes, add its texts to web/src/i18n/locales/en.json and es.json, and list its Plugin() in
-// cmd/gamevault/plugins.go.
+// shapes, add its texts to web/src/i18n/locales/en.json, es.json and it.json, and list its
+// Plugin() in cmd/gamevault/plugins.go.
 package example
 
 import (

@@ -262,7 +262,7 @@ func issueReason(is event.Issue, lang string) string {
 }
 
 // formatMoment writes an RFC 3339 moment as the server's local date for a reader of lang ("on
-// November 1", "el 1 de noviembre"); a value that does not parse is shown as it came.
+// November 1", "el 1 de noviembre", "1 novembre"); a value that does not parse is shown as it came.
 func formatMoment(raw, lang string) string {
 	t, err := time.Parse(time.RFC3339, raw)
 	if err != nil {
@@ -326,9 +326,10 @@ func renderLogins(f event.FailedLogins, lang string) Message {
 }
 
 // formatMoney writes m for a reader of lang: "€9.99" or "$9.99" in English ("9.99 GBP" for other
-// currencies), "9,99 €" in Spanish. The amount is in the currency's minor unit.
+// currencies), "9,99 €" in Spanish and Italian. The amount is in the currency's minor unit.
 func formatMoney(m event.Money, lang string) string {
 	digits := money.CurrencyDigits(m.Currency)
+	continental := lang == "es" || lang == "it" // decimal comma, symbol after the amount
 
 	unit := int64(1)
 	for range digits {
@@ -336,7 +337,7 @@ func formatMoney(m event.Money, lang string) string {
 	}
 
 	sep := "."
-	if lang == "es" {
+	if continental {
 		sep = ","
 	}
 
@@ -353,7 +354,7 @@ func formatMoney(m event.Money, lang string) string {
 	switch {
 	case m.Currency == "":
 		return number
-	case lang == "es" && symbol != "":
+	case continental && symbol != "":
 		return number + " " + symbol
 	case symbol != "":
 		return symbol + number

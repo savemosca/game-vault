@@ -67,11 +67,11 @@ var (
 	ErrUnknownEvent = errkind.New(errkind.Invalid, "unknown event")
 
 	// ErrBadLanguage means the language is not one messages are written in.
-	ErrBadLanguage = errkind.New(errkind.Invalid, "messages can be written in English (en) or Spanish (es)")
+	ErrBadLanguage = errkind.New(errkind.Invalid, "messages can be written in English (en), Spanish (es) or Italian (it)")
 )
 
 // Languages returns the languages messages are written in.
-func Languages() []string { return []string{"en", "es"} }
+func Languages() []string { return []string{"en", "es", "it"} }
 
 // Config is what the user sets.
 type Config struct {
@@ -84,7 +84,7 @@ type Config struct {
 	// Events are the kinds it sends.
 	Events []event.Kind
 
-	// Language is the messages' language ("en" or "es").
+	// Language is the messages' language ("en", "es" or "it").
 	Language string
 
 	// Settings are the connector's settings.

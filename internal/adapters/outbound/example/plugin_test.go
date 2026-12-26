@@ -65,7 +65,7 @@ func TestPlugin_isComplete(t *testing.T) {
 		}
 
 		t.Run("THEN it passes the checks every plugin passes", func(t *testing.T) {
-			assert.Empty(t, plugintest.Problems(Plugin(nil), plugintest.Translations{"en": keys, "es": keys}))
+			assert.Empty(t, plugintest.Problems(Plugin(nil), plugintest.Translations{"en": keys, "es": keys, "it": keys}))
 		})
 	})
 }

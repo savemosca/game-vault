@@ -1,0 +1,50 @@
+{
+  "labelOwned": { "message": "Nella tua collezione" },
+  "labelNotOwned": { "message": "Non è nella tua collezione" },
+  "labelPossible": {
+    "message": "Possibile: $TITLES$",
+    "placeholders": { "titles": { "content": "$1", "example": "Harbor Lights, Harbor Lights (2019)" } }
+  },
+  "labelUnavailable": { "message": "Game Vault non disponibile" },
+  "unavailableUnreachable": { "message": "Game Vault non ha risposto. È in esecuzione, e il suo indirizzo nell'estensione è corretto?" },
+  "unavailableToken": { "message": "Game Vault ha rifiutato il token di accesso. Creane uno nuovo in Sistema → Sicurezza e incollalo nell'estensione." },
+  "unavailableSignIn": { "message": "Game Vault richiede un token di accesso da questo browser. Creane uno in Sistema → Sicurezza e incollalo nell'estensione." },
+  "unavailableSetup": { "message": "Scegli l'indirizzo del tuo Game Vault nel menu dell'estensione e attiva \"Mostra ciò che ho nelle pagine dei negozi\"." },
+  "kindDisc": { "message": "disco" },
+  "kindKey": { "message": "chiave" },
+  "kindKeyPending": { "message": "chiave non riscattata" },
+  "kindLibrary": { "message": "libreria" },
+  "moreCopies": {
+    "message": "+$COUNT$",
+    "placeholders": { "count": { "content": "$1", "example": "2" } }
+  },
+  "popupEnableOn": { "message": "Attiva su $ORIGIN$", "placeholders": { "origin": { "content": "$1", "example": "http://127.0.0.1:8080" } } },
+  "popupEnableHelp": { "message": "Solo sul tuo Game Vault: permette a quell'indirizzo di chiedere all'estensione di collegare i negozi." },
+  "popupEnabledHere": { "message": "Attiva su questo indirizzo. Usa Collega nelle impostazioni di una fonte." },
+  "popupStorePage": { "message": "Questa è una pagina di $STORE$: ciò che hai in Game Vault compare accanto ai suoi giochi.", "placeholders": { "store": { "content": "$1", "example": "Humble Bundle" } } },
+  "popupStoreOff": { "message": "Questa è una pagina di $STORE$. Attiva l'opzione qui sotto per vedere cosa hai.", "placeholders": { "store": { "content": "$1", "example": "Humble Bundle" } } },
+  "popupStoreNotAllowed": { "message": "Il browser non ha consentito l'estensione su $STORE$, quindi qui non compare niente. Disattiva e riattiva l'opzione qui sotto e consenti i siti dei negozi, oppure consenti questo sito nelle impostazioni delle estensioni del browser.", "placeholders": { "store": { "content": "$1", "example": "Humble Bundle" } } },
+  "popupAddresses": { "message": "Indirizzi di Game Vault attivati" },
+  "popupRemove": { "message": "Rimuovi" },
+  "popupForget": { "message": "Dimentica $HOST$", "placeholders": { "host": { "content": "$1", "example": "www.humblebundle.com" } } },
+  "popupNoAddresses": { "message": "Ancora nessuno: apri il tuo Game Vault e attiva l'estensione lì." },
+  "popupVersion": { "message": "Versione $VERSION$", "placeholders": { "version": { "content": "$1", "example": "1.1.0" } } },
+  "ownershipTitle": { "message": "Ciò che hai, nelle pagine dei negozi" },
+  "ownershipToggle": { "message": "Mostra ciò che ho nelle pagine dei negozi" },
+  "ownershipAddress": { "message": "Indirizzo di Game Vault" },
+  "ownershipToken": { "message": "Token di accesso (facoltativo)" },
+  "ownershipHow": { "message": "Cosa viene letto e inviato" },
+  "ownershipTokenHelp": { "message": "Serve quando questo browser non è su una rete attendibile: creane uno in Game Vault, Sistema → Sicurezza. Vengono lette solo le pagine di Steam, GOG, Humble Bundle e Fanatical, e vengono inviati solo gli id e i titoli dei giochi che mostrano, solo al tuo Game Vault." },
+  "ownershipNoAddress": { "message": "Prima attiva l'estensione sul tuo Game Vault." },
+  "ownershipStores": { "message": "Attivo su: $STORES$", "placeholders": { "stores": { "content": "$1", "example": "Steam, GOG" } } },
+  "ownershipNoStores": { "message": "Il browser non ha consentito i siti dei negozi: disattiva e riattiva l'opzione." },
+  "ownershipInsecure": { "message": "Questo indirizzo usa http semplice: il token di accesso viaggerebbe in rete senza cifratura. Usa un indirizzo https per Game Vault, oppure lascia vuoto il token su una rete attendibile." },
+  "markOwned": { "message": "Ce l'hai su $SYSTEMS$", "placeholders": { "systems": { "content": "$1", "example": "PC, PS4" } } },
+  "markPendingKey": { "message": "Chiave non riscattata ($SYSTEMS$)", "placeholders": { "systems": { "content": "$1", "example": "PC" } } },
+  "markPossible": { "message": "Forse ce l'hai" },
+  "summaryOwned": {
+    "message": "Ne hai $OWNED$ su $TOTAL$",
+    "placeholders": { "owned": { "content": "$1", "example": "4" }, "total": { "content": "$2", "example": "9" } }
+  },
+  "summaryPossible": { "message": "$COUNT$ possibili", "placeholders": { "count": { "content": "$1", "example": "2" } } }
+}

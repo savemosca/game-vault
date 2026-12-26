@@ -51,12 +51,13 @@ test('"since" is said in the UI language, in the largest unit that fits', () => 
   assert.equal(sinceText(ago(5 * 3600 * 1000), now, 'en'), '5 hours ago');
   assert.equal(sinceText(ago(20 * 60 * 1000), now, 'en'), '20 minutes ago');
   assert.equal(sinceText(ago(3 * day), now, 'es'), 'hace 3 días');
+  assert.equal(sinceText(ago(3 * day), now, 'it'), '3 giorni fa');
 });
 
-test('the health texts exist in English and Spanish', () => {
+test('the health texts exist in every language', () => {
   const reasons = ['provider_quota', 'provider_rate_limited', 'provider_unavailable', 'provider_settings', 'source_signed_out',
     'source_sync_failed', 'source_keepalive_failed', 'source_list_failed', 'backup_failed', 'backup_stale', 'disk_low', 'disk_critical', 'connector_paused'];
-  for (const lang of ['en', 'es']) {
+  for (const lang of ['en', 'es', 'it']) {
     const s = JSON.parse(readFileSync(new URL(`../src/i18n/locales/${lang}.json`, import.meta.url))).health;
     for (const key of ['title', 'intro', 'none', 'unavailable', 'error', 'warning', 'open', 'dot']) {
       assert.ok(s[key], `${lang}: health.${key}`);

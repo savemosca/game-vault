@@ -59,7 +59,8 @@ To write a new plugin:
 2. Replace the API calls and the answer shapes with the real service's. Keep a real answer, with
    its values changed, in the test's fake server.
 3. Add its texts (`sources.<name>.…`, `providers.<id>.description`) to
-   `web/src/i18n/locales/en.json` and `es.json`. Help texts use one step per line (`1. …`).
+   `web/src/i18n/locales/en.json`, `es.json` and `it.json`. Help texts use one step per line
+   (`1. …`).
 4. Add `<name>.Plugin(),` to [`cmd/gamevault/plugins.go`](../cmd/gamevault/plugins.go). From then
    on `task test` checks it against the UI's translation files.
 5. Delete the pieces it does not need: a key seller has no covers, a game database no source.

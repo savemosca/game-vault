@@ -85,8 +85,8 @@ Rules of the architecture:
 
 - Everything in the repository is English: code, comments, docs, log messages, error messages.
   The user talks to you in Spanish; answer in Spanish.
-- The UI is translated: every string goes through `t()` with keys in both
-  `web/src/i18n/locales/en.json` and `es.json`. Run `task i18n` after touching them.
+- The UI is translated: every string goes through `t()` with keys in
+  `web/src/i18n/locales/en.json`, `es.json` and `it.json`. Run `task i18n` after touching them.
 - Dependencies: change `web/package.json` / `go.mod` from inside the toolchain (`task shell`, then
   `npm install …` in `web/` or `go get …`), never with host tools. Tool versions are pinned in
   `build/toolchain.Dockerfile`; editing it rebuilds the image (its tag is a hash of the file).

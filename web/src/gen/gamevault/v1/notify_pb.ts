@@ -122,7 +122,7 @@ export type ListConnectorTypesResponse = Message<"gamevault.v1.ListConnectorType
   events: EventKind[];
 
   /**
-   * The languages messages can be written in ("en", "es").
+   * The languages messages can be written in ("en", "es", "it").
    *
    * @generated from field: repeated string languages = 3;
    */
@@ -255,7 +255,7 @@ export type ConnectionInput = Message<"gamevault.v1.ConnectionInput"> & {
   events: string[];
 
   /**
-   * The language of its messages ("en" or "es").
+   * The language of its messages ("en", "es" or "it").
    *
    * @generated from field: string language = 5;
    */

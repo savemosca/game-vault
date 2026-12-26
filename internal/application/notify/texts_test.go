@@ -1,26 +1,33 @@
 package notify
 
 import (
+	"maps"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 
 	"gamevault/internal/application/health"
+	"gamevault/internal/domain/connection"
 )
 
 func TestTexts_sameKeysInEveryLanguage(t *testing.T) {
-	t.Run("GIVEN the English and Spanish texts", func(t *testing.T) {
-		en, es := texts["en"], texts["es"]
+	t.Run("GIVEN the texts of every language", func(t *testing.T) {
+		en := texts["en"]
 
-		t.Run("THEN every key exists in both, never empty", func(t *testing.T) {
-			for k, v := range en {
-				assert.NotEmpty(t, v, "en %s", k)
-				assert.NotEmpty(t, es[k], "es is missing %s", k)
-			}
+		t.Run("THEN they are the languages a connection can choose", func(t *testing.T) {
+			assert.ElementsMatch(t, connection.Languages(), slices.Collect(maps.Keys(texts)))
+		})
 
-			for k, v := range es {
-				assert.NotEmpty(t, v, "es %s", k)
-				assert.NotEmpty(t, en[k], "en is missing %s", k)
+		t.Run("AND every key exists in all of them, never empty", func(t *testing.T) {
+			for lang, own := range texts {
+				for k := range en {
+					assert.NotEmpty(t, own[k], "%s is missing %s", lang, k)
+				}
+
+				for k := range own {
+					assert.Contains(t, en, k, "en is missing %s, which %s has", k, lang)
+				}
 			}
 		})
 
@@ -37,6 +44,7 @@ func TestTexts_sameKeysInEveryLanguage(t *testing.T) {
 func TestText_fallsBack(t *testing.T) {
 	assert.Equal(t, "in 3 days", text("en", "days.other", 3))
 	assert.Equal(t, "en 3 días", text("es", "days.other", 3))
+	assert.Equal(t, "tra 3 giorni", text("it", "days.other", 3))
 	assert.Equal(t, "in 3 days", text("fr", "days.other", 3), "an unknown language is English")
 	assert.Equal(t, "no.such.key", text("es", "no.such.key"), "an unknown key shows itself")
 }

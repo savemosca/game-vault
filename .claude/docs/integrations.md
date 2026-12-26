@@ -54,7 +54,7 @@ non-2xx answers, which `StatusError` keeps only as a snippet.
    DLC…), rotation persisted across a "restart" (a new Provider value), and the signed-out / bad
    code errors.
 5. Return it from the package's `Plugin()` and list that in `cmd/gamevault/plugins.go`.
-6. Translations in `en.json` and `es.json`: `sources.<name>.description`, field labels and help.
+6. Translations in `en.json`, `es.json` and `it.json`: `sources.<name>.description`, field labels and help.
    Help text uses one step per line (`1. …`) and backticks for things to copy; it is rendered by
    `web/src/components/FieldHelp.tsx`. The link button above the steps opens `HelpURL`.
 7. Link games to the store: declare `var LinkedStore = game.Store{Key: "<name>", Name: "…"}` (with

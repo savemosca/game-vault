@@ -73,7 +73,7 @@ message ListConnectorTypesResponse {
   // Every event, in display order.
   repeated EventKind events = 2;
 
-  // The languages messages can be written in ("en", "es").
+  // The languages messages can be written in ("en", "es", "it").
   repeated string languages = 3;
 
   // What a secret setting shows instead of its value; sending it back keeps the stored value.
@@ -124,7 +124,7 @@ message ConnectionInput {
   // The event kinds it sends; at least one.
   repeated string events = 4;
 
-  // The language of its messages ("en" or "es").
+  // The language of its messages ("en", "es" or "it").
   string language = 5;
 
   // The connector's settings; a secret sent as the placeholder keeps its stored value.

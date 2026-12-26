@@ -194,7 +194,7 @@ type ListConnectorTypesResponse struct {
 	Types []*ConnectorType `protobuf:"bytes,1,rep,name=types,proto3" json:"types,omitempty"`
 	// Every event, in display order.
 	Events []*EventKind `protobuf:"bytes,2,rep,name=events,proto3" json:"events,omitempty"`
-	// The languages messages can be written in ("en", "es").
+	// The languages messages can be written in ("en", "es", "it").
 	Languages []string `protobuf:"bytes,3,rep,name=languages,proto3" json:"languages,omitempty"`
 	// What a secret setting shows instead of its value; sending it back keeps the stored value.
 	SecretPlaceholder string `protobuf:"bytes,4,opt,name=secret_placeholder,json=secretPlaceholder,proto3" json:"secret_placeholder,omitempty"`
@@ -389,7 +389,7 @@ type ConnectionInput struct {
 	Enabled bool `protobuf:"varint,3,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	// The event kinds it sends; at least one.
 	Events []string `protobuf:"bytes,4,rep,name=events,proto3" json:"events,omitempty"`
-	// The language of its messages ("en" or "es").
+	// The language of its messages ("en", "es" or "it").
 	Language string `protobuf:"bytes,5,opt,name=language,proto3" json:"language,omitempty"`
 	// The connector's settings; a secret sent as the placeholder keeps its stored value.
 	Settings      map[string]string `protobuf:"bytes,6,rep,name=settings,proto3" json:"settings,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
