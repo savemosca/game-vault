@@ -24,6 +24,7 @@ type Covers struct{ c *Client }
 var (
 	_ media.CoverProvider = (*Covers)(nil)
 	_ media.ImageHoster   = (*Covers)(nil)
+	_ media.TitleSearcher = (*Covers)(nil)
 )
 
 // NewCovers builds the cover provider on c, shared with the metadata provider.
@@ -75,4 +76,9 @@ func (p *Covers) Covers(ctx context.Context, q media.GameQuery, s schema.Setting
 		Title:    g.Name,
 		Provider: CoversID,
 	}}, nil
+}
+
+// SearchTitles implements media.TitleSearcher.
+func (p *Covers) SearchTitles(ctx context.Context, query string, s schema.Settings) ([]media.TitleMatch, error) {
+	return p.c.searchTitles(ctx, s, query)
 }

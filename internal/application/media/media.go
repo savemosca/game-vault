@@ -45,6 +45,9 @@ type Services struct {
 	// Identifier identifies scanned barcodes and typed titles.
 	Identifier *Identifier
 
+	// Titles proposes games while the user types a title.
+	Titles *Titles
+
 	// Photos keeps the photos users take of their copies.
 	Photos *Photos
 
@@ -97,6 +100,7 @@ func New(games game.Repository, reg *providers.Registry, store AssetStore, fetch
 		Details:    details,
 		Assets:     assets,
 		Identifier: NewIdentifier(games, reg, optionsFor[IdentifierOption](opts)...),
+		Titles:     NewTitles(reg, optionsFor[TitlesOption](opts)...),
 		Photos:     NewPhotos(games, cfg.photos, optionsFor[PhotosOption](opts)...),
 		AutoLinks:  autoLinks,
 		Proxy:      NewImageProxy(reg, fetch),

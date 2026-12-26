@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -204,7 +205,10 @@ type Details struct {
 	throttle *ratelimit.Throttle
 }
 
-var _ media.MetadataProvider = (*Details)(nil)
+var (
+	_ media.MetadataProvider = (*Details)(nil)
+	_ media.TitleSearcher    = (*Details)(nil)
+)
 
 // New returns the provider with Wikimedia's production endpoints. version is Game Vault's, for the
 // User-Agent.
@@ -247,7 +251,7 @@ func (d *Details) Applies(q media.GameQuery) bool {
 
 // Test implements providers.Impl with one search on Wikidata.
 func (d *Details) Test(ctx context.Context, _ schema.Settings) error {
-	if _, err := d.search(ctx, "Portal", "en"); err != nil {
+	if _, err := d.search(ctx, "Portal", "en", maxCandidates); err != nil {
 		return fmt.Errorf("could not reach Wikidata, check the connection and try again: %w", err)
 	}
 
@@ -386,7 +390,7 @@ func (d *Details) candidates(ctx context.Context, title, lang string) (ids []str
 
 	for _, term := range terms {
 		for _, l := range langs {
-			hits, err := d.search(ctx, term, l)
+			hits, err := d.search(ctx, term, l, maxCandidates)
 			if err != nil {
 				return nil, nil, err
 			}
@@ -419,13 +423,16 @@ func (d *Details) candidates(ctx context.Context, title, lang string) (ids []str
 type searchHit struct {
 	ID    string `json:"id"`
 	Label string `json:"label"`
-	Match struct {
+
+	// Description says what the item is, in a few words ("2015 video game").
+	Description string `json:"description"`
+	Match       struct {
 		Text string `json:"text"`
 	} `json:"match"`
 }
 
-// search runs wbsearchentities: items whose label or alias matches text in a language.
-func (d *Details) search(ctx context.Context, text, lang string) ([]searchHit, error) {
+// search runs wbsearchentities: up to limit items whose label or alias matches text in a language.
+func (d *Details) search(ctx context.Context, text, lang string, limit int) ([]searchHit, error) {
 	var out struct {
 		apiError
 
@@ -438,7 +445,7 @@ func (d *Details) search(ctx context.Context, text, lang string) ([]searchHit, e
 		"language": {lang},
 		"uselang":  {lang},
 		"type":     {"item"},
-		"limit":    {"10"},
+		"limit":    {strconv.Itoa(limit)},
 	}, &out, &out.apiError)
 
 	return out.Search, err

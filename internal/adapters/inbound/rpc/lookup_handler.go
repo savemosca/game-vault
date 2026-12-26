@@ -94,3 +94,25 @@ func (h *MediaHandler) SuggestGames(ctx context.Context, req *connect.Request[pb
 		ProvidersUnavailable: res.ProvidersUnavailable,
 	}), nil
 }
+
+// SearchTitles proposes games while the user types a title.
+func (h *MediaHandler) SearchTitles(ctx context.Context, req *connect.Request[pb.SearchTitlesRequest]) (*connect.Response[pb.SearchTitlesResponse], error) {
+	matches, err := h.titles.Search(ctx, req.Msg.Query)
+	if err != nil {
+		return nil, toConnectError(err)
+	}
+
+	out := &pb.SearchTitlesResponse{Matches: make([]*pb.TitleMatch, 0, len(matches))}
+	for _, m := range matches {
+		out.Matches = append(out.Matches, &pb.TitleMatch{
+			Title:      m.Title,
+			Year:       int32(m.Year),
+			Systems:    m.Systems,
+			ThumbUrl:   m.ThumbURL,
+			Links:      m.Links,
+			ProviderId: string(m.Provider),
+		})
+	}
+
+	return connect.NewResponse(out), nil
+}

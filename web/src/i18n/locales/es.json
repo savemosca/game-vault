@@ -335,7 +335,14 @@
   },
   "newGame": {
     "firstCopy": "Primera copia",
-    "hint": "Puedes añadir más copias (claves, otras tiendas, discos) desde la ficha del juego."
+    "hint": "Puedes añadir más copias (claves, otras tiendas, discos) desde la ficha del juego.",
+    "type": "Escribe el título: se proponen juegos mientras escribes.",
+    "searching": "Buscando…",
+    "pick": "Elige el juego, o deja lo que has escrito",
+    "noMatches": "No se ha encontrado ningún juego: puedes añadirlo igualmente con este título.",
+    "owned": "«{{title}}» ya está en tu biblioteca.",
+    "openOwned": "Ábrelo para añadir una copia",
+    "systems": "Publicado en"
   },
   "sources": {
     "title": "Fuentes",

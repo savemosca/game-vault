@@ -79,9 +79,34 @@ message SuggestGamesResponse {
   bool providers_unavailable = 4;
 }
 
+message SearchTitlesRequest {
+  // What the user has typed so far; the last word may be cut short.
+  string query = 1;
+}
+
+// TitleMatch is a game found by a part of its title.
+message TitleMatch {
+  string title = 1;
+  // Year of the first release; 0 when unknown.
+  int32 year = 2;
+  // Game Vault system names the game came out on; empty when unknown.
+  repeated string systems = 3;
+  // A small image, to load through the image proxy.
+  string thumb_url = 4;
+  // Store links to create the game with (LinkStore.key → id).
+  map<string, string> links = 5;
+  string provider_id = 6;
+}
+message SearchTitlesResponse {
+  // Closest titles first. Providers that fail or are slow are left out.
+  repeated TitleMatch matches = 1;
+}
+
 // LookupService identifies physical games from their barcode or title, for quick registration.
 // Saving is done with GameService (CreateGame / AddCopy with the barcode in CopyDetails).
 service LookupService {
   rpc IdentifyBarcode(IdentifyBarcodeRequest) returns (IdentifyBarcodeResponse);
   rpc SuggestGames(SuggestGamesRequest) returns (SuggestGamesResponse);
+  // SearchTitles proposes games while the user types a title.
+  rpc SearchTitles(SearchTitlesRequest) returns (SearchTitlesResponse);
 }

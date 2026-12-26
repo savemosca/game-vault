@@ -96,6 +96,7 @@ type cachedSearch struct {
 var (
 	_ media.CoverProvider = (*Store)(nil)
 	_ media.LinkSearcher  = (*Store)(nil)
+	_ media.TitleSearcher = (*Store)(nil)
 	_ media.LinkFinder    = (*Store)(nil)
 )
 
@@ -399,6 +400,26 @@ func (s *Store) SearchLinks(ctx context.Context, query string) ([]media.LinkMatc
 	s.mu.Unlock()
 
 	return slices.Clone(matches), nil
+}
+
+// SearchTitles implements media.TitleSearcher with the store's search. The store only knows its own
+// PC games and gives no year: neither is said, since the user may own the game on another system.
+func (s *Store) SearchTitles(ctx context.Context, query string, _ schema.Settings) ([]media.TitleMatch, error) {
+	found, err := s.SearchLinks(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]media.TitleMatch, 0, len(found))
+	for _, m := range found {
+		out = append(out, media.TitleMatch{
+			Title:    m.Name,
+			ThumbURL: m.ImageURL,
+			Links:    game.Links{game.LinkSteam: m.ID},
+		})
+	}
+
+	return out, nil
 }
 
 // searchTerm is what the store is searched for: the query trimmed, without a trailing year in

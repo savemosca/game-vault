@@ -32,6 +32,12 @@ type IdentifierOption interface {
 	applyIdentifier(i *Identifier)
 }
 
+// TitlesOption configures NewTitles.
+type TitlesOption interface {
+	// applyTitles applies the option to the service being built.
+	applyTitles(t *Titles)
+}
+
 // PhotosOption configures NewPhotos.
 type PhotosOption interface {
 	// applyPhotos applies the option to the service being built.
@@ -78,6 +84,7 @@ func (o LoggerOption) applyCovers(c *Covers)         { c.log = o.log }
 func (o LoggerOption) applyDetails(d *Details)       { d.log = o.log }
 func (o LoggerOption) applyAssets(a *Assets)         { a.log = o.log }
 func (o LoggerOption) applyIdentifier(i *Identifier) { i.log = o.log }
+func (o LoggerOption) applyTitles(t *Titles)         { t.log = o.log }
 func (o LoggerOption) applyPhotos(p *Photos)         { p.log = o.log }
 func (o LoggerOption) applyAutoLinker(a *AutoLinker) { a.log = o.log }
 func (LoggerOption) applyNew(*config)                {}
@@ -129,6 +136,7 @@ var (
 		DetailsOption
 		AssetsOption
 		IdentifierOption
+		TitlesOption
 		PhotosOption
 		AutoLinkerOption
 		Option

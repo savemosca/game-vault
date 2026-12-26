@@ -22,6 +22,7 @@ type MediaHandler struct {
 	covers     *media.Covers
 	details    *media.Details
 	identifier *media.Identifier
+	titles     *media.Titles
 }
 
 var (
@@ -30,12 +31,13 @@ var (
 )
 
 // NewMediaHandler returns the handler for the provider, cover, lookup and metadata services.
-func NewMediaHandler(reg *providers.Registry, covers *media.Covers, details *media.Details, identifier *media.Identifier) *MediaHandler {
+func NewMediaHandler(reg *providers.Registry, covers *media.Covers, details *media.Details, identifier *media.Identifier, titles *media.Titles) *MediaHandler {
 	return &MediaHandler{
 		providers:  reg,
 		covers:     covers,
 		details:    details,
 		identifier: identifier,
+		titles:     titles,
 	}
 }
 

@@ -39,12 +39,17 @@ const (
 	// LookupServiceSuggestGamesProcedure is the fully-qualified name of the LookupService's
 	// SuggestGames RPC.
 	LookupServiceSuggestGamesProcedure = "/gamevault.v1.LookupService/SuggestGames"
+	// LookupServiceSearchTitlesProcedure is the fully-qualified name of the LookupService's
+	// SearchTitles RPC.
+	LookupServiceSearchTitlesProcedure = "/gamevault.v1.LookupService/SearchTitles"
 )
 
 // LookupServiceClient is a client for the gamevault.v1.LookupService service.
 type LookupServiceClient interface {
 	IdentifyBarcode(context.Context, *connect.Request[v1.IdentifyBarcodeRequest]) (*connect.Response[v1.IdentifyBarcodeResponse], error)
 	SuggestGames(context.Context, *connect.Request[v1.SuggestGamesRequest]) (*connect.Response[v1.SuggestGamesResponse], error)
+	// SearchTitles proposes games while the user types a title.
+	SearchTitles(context.Context, *connect.Request[v1.SearchTitlesRequest]) (*connect.Response[v1.SearchTitlesResponse], error)
 }
 
 // NewLookupServiceClient constructs a client for the gamevault.v1.LookupService service. By
@@ -70,6 +75,12 @@ func NewLookupServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(lookupServiceMethods.ByName("SuggestGames")),
 			connect.WithClientOptions(opts...),
 		),
+		searchTitles: connect.NewClient[v1.SearchTitlesRequest, v1.SearchTitlesResponse](
+			httpClient,
+			baseURL+LookupServiceSearchTitlesProcedure,
+			connect.WithSchema(lookupServiceMethods.ByName("SearchTitles")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -77,6 +88,7 @@ func NewLookupServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 type lookupServiceClient struct {
 	identifyBarcode *connect.Client[v1.IdentifyBarcodeRequest, v1.IdentifyBarcodeResponse]
 	suggestGames    *connect.Client[v1.SuggestGamesRequest, v1.SuggestGamesResponse]
+	searchTitles    *connect.Client[v1.SearchTitlesRequest, v1.SearchTitlesResponse]
 }
 
 // IdentifyBarcode calls gamevault.v1.LookupService.IdentifyBarcode.
@@ -89,10 +101,17 @@ func (c *lookupServiceClient) SuggestGames(ctx context.Context, req *connect.Req
 	return c.suggestGames.CallUnary(ctx, req)
 }
 
+// SearchTitles calls gamevault.v1.LookupService.SearchTitles.
+func (c *lookupServiceClient) SearchTitles(ctx context.Context, req *connect.Request[v1.SearchTitlesRequest]) (*connect.Response[v1.SearchTitlesResponse], error) {
+	return c.searchTitles.CallUnary(ctx, req)
+}
+
 // LookupServiceHandler is an implementation of the gamevault.v1.LookupService service.
 type LookupServiceHandler interface {
 	IdentifyBarcode(context.Context, *connect.Request[v1.IdentifyBarcodeRequest]) (*connect.Response[v1.IdentifyBarcodeResponse], error)
 	SuggestGames(context.Context, *connect.Request[v1.SuggestGamesRequest]) (*connect.Response[v1.SuggestGamesResponse], error)
+	// SearchTitles proposes games while the user types a title.
+	SearchTitles(context.Context, *connect.Request[v1.SearchTitlesRequest]) (*connect.Response[v1.SearchTitlesResponse], error)
 }
 
 // NewLookupServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -114,12 +133,20 @@ func NewLookupServiceHandler(svc LookupServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(lookupServiceMethods.ByName("SuggestGames")),
 		connect.WithHandlerOptions(opts...),
 	)
+	lookupServiceSearchTitlesHandler := connect.NewUnaryHandler(
+		LookupServiceSearchTitlesProcedure,
+		svc.SearchTitles,
+		connect.WithSchema(lookupServiceMethods.ByName("SearchTitles")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/gamevault.v1.LookupService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case LookupServiceIdentifyBarcodeProcedure:
 			lookupServiceIdentifyBarcodeHandler.ServeHTTP(w, r)
 		case LookupServiceSuggestGamesProcedure:
 			lookupServiceSuggestGamesHandler.ServeHTTP(w, r)
+		case LookupServiceSearchTitlesProcedure:
+			lookupServiceSearchTitlesHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -135,4 +162,8 @@ func (UnimplementedLookupServiceHandler) IdentifyBarcode(context.Context, *conne
 
 func (UnimplementedLookupServiceHandler) SuggestGames(context.Context, *connect.Request[v1.SuggestGamesRequest]) (*connect.Response[v1.SuggestGamesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("gamevault.v1.LookupService.SuggestGames is not implemented"))
+}
+
+func (UnimplementedLookupServiceHandler) SearchTitles(context.Context, *connect.Request[v1.SearchTitlesRequest]) (*connect.Response[v1.SearchTitlesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("gamevault.v1.LookupService.SearchTitles is not implemented"))
 }

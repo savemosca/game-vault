@@ -335,7 +335,14 @@
   },
   "newGame": {
     "firstCopy": "First copy",
-    "hint": "You can add more copies (keys, other stores, discs) from the game page."
+    "hint": "You can add more copies (keys, other stores, discs) from the game page.",
+    "type": "Type the title: games are proposed as you write.",
+    "searching": "Searching…",
+    "pick": "Choose the game, or keep what you typed",
+    "noMatches": "No game found: it can be added with this title anyway.",
+    "owned": "«{{title}}» is already in your library.",
+    "openOwned": "Open it to add a copy",
+    "systems": "Released on"
   },
   "sources": {
     "title": "Sources",

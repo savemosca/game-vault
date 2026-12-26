@@ -319,7 +319,7 @@ func buildVault(cfg config.Config, db *sqlite.DB, log *slog.Logger, o options) (
 		Games:         rpc.NewGameHandler(catalogSvc, mediaSvcs.Details, linkStores, syncSvc),
 		Sources:       rpc.NewSourceHandler(syncSvc),
 		System:        rpc.NewSystemHandler(systemSvc, transferSvc),
-		MediaRPC:      rpc.NewMediaHandler(registry, mediaSvcs.Covers, mediaSvcs.Details, mediaSvcs.Identifier),
+		MediaRPC:      rpc.NewMediaHandler(registry, mediaSvcs.Covers, mediaSvcs.Details, mediaSvcs.Identifier, mediaSvcs.Titles),
 		Covers:        mediaSvcs.Covers,
 		Assets:        mediaSvcs.Assets,
 		Photos:        mediaSvcs.Photos,

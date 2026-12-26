@@ -584,6 +584,185 @@ func (x *SuggestGamesResponse) GetProvidersUnavailable() bool {
 	return false
 }
 
+type SearchTitlesRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// What the user has typed so far; the last word may be cut short.
+	Query         string `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchTitlesRequest) Reset() {
+	*x = SearchTitlesRequest{}
+	mi := &file_gamevault_v1_lookup_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchTitlesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchTitlesRequest) ProtoMessage() {}
+
+func (x *SearchTitlesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gamevault_v1_lookup_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SearchTitlesRequest.ProtoReflect.Descriptor instead.
+func (*SearchTitlesRequest) Descriptor() ([]byte, []int) {
+	return file_gamevault_v1_lookup_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *SearchTitlesRequest) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
+// TitleMatch is a game found by a part of its title.
+type TitleMatch struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Title string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
+	// Year of the first release; 0 when unknown.
+	Year int32 `protobuf:"varint,2,opt,name=year,proto3" json:"year,omitempty"`
+	// Game Vault system names the game came out on; empty when unknown.
+	Systems []string `protobuf:"bytes,3,rep,name=systems,proto3" json:"systems,omitempty"`
+	// A small image, to load through the image proxy.
+	ThumbUrl string `protobuf:"bytes,4,opt,name=thumb_url,json=thumbUrl,proto3" json:"thumb_url,omitempty"`
+	// Store links to create the game with (LinkStore.key → id).
+	Links         map[string]string `protobuf:"bytes,5,rep,name=links,proto3" json:"links,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	ProviderId    string            `protobuf:"bytes,6,opt,name=provider_id,json=providerId,proto3" json:"provider_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TitleMatch) Reset() {
+	*x = TitleMatch{}
+	mi := &file_gamevault_v1_lookup_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TitleMatch) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TitleMatch) ProtoMessage() {}
+
+func (x *TitleMatch) ProtoReflect() protoreflect.Message {
+	mi := &file_gamevault_v1_lookup_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TitleMatch.ProtoReflect.Descriptor instead.
+func (*TitleMatch) Descriptor() ([]byte, []int) {
+	return file_gamevault_v1_lookup_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *TitleMatch) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *TitleMatch) GetYear() int32 {
+	if x != nil {
+		return x.Year
+	}
+	return 0
+}
+
+func (x *TitleMatch) GetSystems() []string {
+	if x != nil {
+		return x.Systems
+	}
+	return nil
+}
+
+func (x *TitleMatch) GetThumbUrl() string {
+	if x != nil {
+		return x.ThumbUrl
+	}
+	return ""
+}
+
+func (x *TitleMatch) GetLinks() map[string]string {
+	if x != nil {
+		return x.Links
+	}
+	return nil
+}
+
+func (x *TitleMatch) GetProviderId() string {
+	if x != nil {
+		return x.ProviderId
+	}
+	return ""
+}
+
+type SearchTitlesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Closest titles first. Providers that fail or are slow are left out.
+	Matches       []*TitleMatch `protobuf:"bytes,1,rep,name=matches,proto3" json:"matches,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchTitlesResponse) Reset() {
+	*x = SearchTitlesResponse{}
+	mi := &file_gamevault_v1_lookup_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchTitlesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchTitlesResponse) ProtoMessage() {}
+
+func (x *SearchTitlesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_gamevault_v1_lookup_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SearchTitlesResponse.ProtoReflect.Descriptor instead.
+func (*SearchTitlesResponse) Descriptor() ([]byte, []int) {
+	return file_gamevault_v1_lookup_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *SearchTitlesResponse) GetMatches() []*TitleMatch {
+	if x != nil {
+		return x.Matches
+	}
+	return nil
+}
+
 var File_gamevault_v1_lookup_proto protoreflect.FileDescriptor
 
 const file_gamevault_v1_lookup_proto_rawDesc = "" +
@@ -630,10 +809,28 @@ const file_gamevault_v1_lookup_proto_rawDesc = "" +
 	"\vsuggestions\x18\x01 \x03(\v2\x1c.gamevault.v1.GameSuggestionR\vsuggestions\x121\n" +
 	"\bexisting\x18\x02 \x03(\v2\x15.gamevault.v1.GameRefR\bexisting\x12\x1a\n" +
 	"\bwarnings\x18\x03 \x03(\tR\bwarnings\x123\n" +
-	"\x15providers_unavailable\x18\x04 \x01(\bR\x14providersUnavailable2\xc6\x01\n" +
+	"\x15providers_unavailable\x18\x04 \x01(\bR\x14providersUnavailable\"+\n" +
+	"\x13SearchTitlesRequest\x12\x14\n" +
+	"\x05query\x18\x01 \x01(\tR\x05query\"\x83\x02\n" +
+	"\n" +
+	"TitleMatch\x12\x14\n" +
+	"\x05title\x18\x01 \x01(\tR\x05title\x12\x12\n" +
+	"\x04year\x18\x02 \x01(\x05R\x04year\x12\x18\n" +
+	"\asystems\x18\x03 \x03(\tR\asystems\x12\x1b\n" +
+	"\tthumb_url\x18\x04 \x01(\tR\bthumbUrl\x129\n" +
+	"\x05links\x18\x05 \x03(\v2#.gamevault.v1.TitleMatch.LinksEntryR\x05links\x12\x1f\n" +
+	"\vprovider_id\x18\x06 \x01(\tR\n" +
+	"providerId\x1a8\n" +
+	"\n" +
+	"LinksEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"J\n" +
+	"\x14SearchTitlesResponse\x122\n" +
+	"\amatches\x18\x01 \x03(\v2\x18.gamevault.v1.TitleMatchR\amatches2\x9d\x02\n" +
 	"\rLookupService\x12^\n" +
 	"\x0fIdentifyBarcode\x12$.gamevault.v1.IdentifyBarcodeRequest\x1a%.gamevault.v1.IdentifyBarcodeResponse\x12U\n" +
-	"\fSuggestGames\x12!.gamevault.v1.SuggestGamesRequest\x1a\".gamevault.v1.SuggestGamesResponseB1Z/gamevault/internal/gen/gamevault/v1;gamevaultv1b\x06proto3"
+	"\fSuggestGames\x12!.gamevault.v1.SuggestGamesRequest\x1a\".gamevault.v1.SuggestGamesResponse\x12U\n" +
+	"\fSearchTitles\x12!.gamevault.v1.SearchTitlesRequest\x1a\".gamevault.v1.SearchTitlesResponseB1Z/gamevault/internal/gen/gamevault/v1;gamevaultv1b\x06proto3"
 
 var (
 	file_gamevault_v1_lookup_proto_rawDescOnce sync.Once
@@ -647,7 +844,7 @@ func file_gamevault_v1_lookup_proto_rawDescGZIP() []byte {
 	return file_gamevault_v1_lookup_proto_rawDescData
 }
 
-var file_gamevault_v1_lookup_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_gamevault_v1_lookup_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_gamevault_v1_lookup_proto_goTypes = []any{
 	(*BarcodeMatch)(nil),            // 0: gamevault.v1.BarcodeMatch
 	(*GameSuggestion)(nil),          // 1: gamevault.v1.GameSuggestion
@@ -657,10 +854,14 @@ var file_gamevault_v1_lookup_proto_goTypes = []any{
 	(*IdentifyBarcodeResponse)(nil), // 5: gamevault.v1.IdentifyBarcodeResponse
 	(*SuggestGamesRequest)(nil),     // 6: gamevault.v1.SuggestGamesRequest
 	(*SuggestGamesResponse)(nil),    // 7: gamevault.v1.SuggestGamesResponse
-	(CopyRegion)(0),                 // 8: gamevault.v1.CopyRegion
+	(*SearchTitlesRequest)(nil),     // 8: gamevault.v1.SearchTitlesRequest
+	(*TitleMatch)(nil),              // 9: gamevault.v1.TitleMatch
+	(*SearchTitlesResponse)(nil),    // 10: gamevault.v1.SearchTitlesResponse
+	nil,                             // 11: gamevault.v1.TitleMatch.LinksEntry
+	(CopyRegion)(0),                 // 12: gamevault.v1.CopyRegion
 }
 var file_gamevault_v1_lookup_proto_depIdxs = []int32{
-	8,  // 0: gamevault.v1.BarcodeMatch.region:type_name -> gamevault.v1.CopyRegion
+	12, // 0: gamevault.v1.BarcodeMatch.region:type_name -> gamevault.v1.CopyRegion
 	2,  // 1: gamevault.v1.OwnedCopy.game:type_name -> gamevault.v1.GameRef
 	3,  // 2: gamevault.v1.IdentifyBarcodeResponse.owned:type_name -> gamevault.v1.OwnedCopy
 	0,  // 3: gamevault.v1.IdentifyBarcodeResponse.match:type_name -> gamevault.v1.BarcodeMatch
@@ -668,15 +869,19 @@ var file_gamevault_v1_lookup_proto_depIdxs = []int32{
 	2,  // 5: gamevault.v1.IdentifyBarcodeResponse.existing:type_name -> gamevault.v1.GameRef
 	1,  // 6: gamevault.v1.SuggestGamesResponse.suggestions:type_name -> gamevault.v1.GameSuggestion
 	2,  // 7: gamevault.v1.SuggestGamesResponse.existing:type_name -> gamevault.v1.GameRef
-	4,  // 8: gamevault.v1.LookupService.IdentifyBarcode:input_type -> gamevault.v1.IdentifyBarcodeRequest
-	6,  // 9: gamevault.v1.LookupService.SuggestGames:input_type -> gamevault.v1.SuggestGamesRequest
-	5,  // 10: gamevault.v1.LookupService.IdentifyBarcode:output_type -> gamevault.v1.IdentifyBarcodeResponse
-	7,  // 11: gamevault.v1.LookupService.SuggestGames:output_type -> gamevault.v1.SuggestGamesResponse
-	10, // [10:12] is the sub-list for method output_type
-	8,  // [8:10] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	11, // 8: gamevault.v1.TitleMatch.links:type_name -> gamevault.v1.TitleMatch.LinksEntry
+	9,  // 9: gamevault.v1.SearchTitlesResponse.matches:type_name -> gamevault.v1.TitleMatch
+	4,  // 10: gamevault.v1.LookupService.IdentifyBarcode:input_type -> gamevault.v1.IdentifyBarcodeRequest
+	6,  // 11: gamevault.v1.LookupService.SuggestGames:input_type -> gamevault.v1.SuggestGamesRequest
+	8,  // 12: gamevault.v1.LookupService.SearchTitles:input_type -> gamevault.v1.SearchTitlesRequest
+	5,  // 13: gamevault.v1.LookupService.IdentifyBarcode:output_type -> gamevault.v1.IdentifyBarcodeResponse
+	7,  // 14: gamevault.v1.LookupService.SuggestGames:output_type -> gamevault.v1.SuggestGamesResponse
+	10, // 15: gamevault.v1.LookupService.SearchTitles:output_type -> gamevault.v1.SearchTitlesResponse
+	13, // [13:16] is the sub-list for method output_type
+	10, // [10:13] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_gamevault_v1_lookup_proto_init() }
@@ -691,7 +896,7 @@ func file_gamevault_v1_lookup_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_gamevault_v1_lookup_proto_rawDesc), len(file_gamevault_v1_lookup_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   8,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

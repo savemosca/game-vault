@@ -16,6 +16,9 @@ import (
 
 // entity is an invented Wikidata item.
 type entity struct {
+	// description is the English description wbsearchentities answers.
+	description string
+
 	labels    map[string]string
 	claims    map[string][]string // property → item ids ("P31" → ["Q7889"])
 	dates     []string            // P577 values ("+2011-04-19T00:00:00Z", day precision)
@@ -134,8 +137,9 @@ func (f *fakeWiki) serve(w http.ResponseWriter, r *http.Request) {
 			}
 
 			hits = append(hits, map[string]any{
-				"id":    id,
-				"label": label,
+				"id":          id,
+				"label":       label,
+				"description": f.entities[id].description,
 				"match": map[string]any{
 					"type":     "label",
 					"language": "mul",

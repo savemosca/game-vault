@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file gamevault/v1/lookup.proto.
  */
 export const file_gamevault_v1_lookup: GenFile = /*@__PURE__*/
-  fileDesc("ChlnYW1ldmF1bHQvdjEvbG9va3VwLnByb3RvEgxnYW1ldmF1bHQudjEinwEKDEJhcmNvZGVNYXRjaBILCgNyYXcYASABKAkSDQoFdGl0bGUYAiABKAkSEAoIcGxhdGZvcm0YAyABKAkSDwoHZWRpdGlvbhgEIAEoCRIRCglpbWFnZV91cmwYBSABKAkSEwoLcHJvdmlkZXJfaWQYBiABKAkSKAoGcmVnaW9uGAcgASgOMhguZ2FtZXZhdWx0LnYxLkNvcHlSZWdpb24iewoOR2FtZVN1Z2dlc3Rpb24SDQoFdGl0bGUYASABKAkSEAoIcGxhdGZvcm0YAiABKAkSEQoJY292ZXJfdXJsGAMgASgJEhEKCXRodW1iX3VybBgEIAEoCRINCgVsYWJlbBgFIAEoCRITCgtwcm92aWRlcl9pZBgGIAEoCSIkCgdHYW1lUmVmEgoKAmlkGAEgASgJEg0KBXRpdGxlGAIgASgJIlMKCU93bmVkQ29weRIjCgRnYW1lGAEgASgLMhUuZ2FtZXZhdWx0LnYxLkdhbWVSZWYSDwoHY29weV9pZBgCIAEoCRIQCghwbGF0Zm9ybRgDIAEoCSIpChZJZGVudGlmeUJhcmNvZGVSZXF1ZXN0Eg8KB2JhcmNvZGUYASABKAkiigIKF0lkZW50aWZ5QmFyY29kZVJlc3BvbnNlEg8KB2JhcmNvZGUYASABKAkSJgoFb3duZWQYAiADKAsyFy5nYW1ldmF1bHQudjEuT3duZWRDb3B5EikKBW1hdGNoGAMgASgLMhouZ2FtZXZhdWx0LnYxLkJhcmNvZGVNYXRjaBIxCgtzdWdnZXN0aW9ucxgEIAMoCzIcLmdhbWV2YXVsdC52MS5HYW1lU3VnZ2VzdGlvbhInCghleGlzdGluZxgFIAMoCzIVLmdhbWV2YXVsdC52MS5HYW1lUmVmEhAKCHdhcm5pbmdzGAYgAygJEh0KFXByb3ZpZGVyc191bmF2YWlsYWJsZRgHIAEoCCI2ChNTdWdnZXN0R2FtZXNSZXF1ZXN0Eg0KBXRpdGxlGAEgASgJEhAKCHBsYXRmb3JtGAIgASgJIqMBChRTdWdnZXN0R2FtZXNSZXNwb25zZRIxCgtzdWdnZXN0aW9ucxgBIAMoCzIcLmdhbWV2YXVsdC52MS5HYW1lU3VnZ2VzdGlvbhInCghleGlzdGluZxgCIAMoCzIVLmdhbWV2YXVsdC52MS5HYW1lUmVmEhAKCHdhcm5pbmdzGAMgAygJEh0KFXByb3ZpZGVyc191bmF2YWlsYWJsZRgEIAEoCDLGAQoNTG9va3VwU2VydmljZRJeCg9JZGVudGlmeUJhcmNvZGUSJC5nYW1ldmF1bHQudjEuSWRlbnRpZnlCYXJjb2RlUmVxdWVzdBolLmdhbWV2YXVsdC52MS5JZGVudGlmeUJhcmNvZGVSZXNwb25zZRJVCgxTdWdnZXN0R2FtZXMSIS5nYW1ldmF1bHQudjEuU3VnZ2VzdEdhbWVzUmVxdWVzdBoiLmdhbWV2YXVsdC52MS5TdWdnZXN0R2FtZXNSZXNwb25zZUIxWi9nYW1ldmF1bHQvaW50ZXJuYWwvZ2VuL2dhbWV2YXVsdC92MTtnYW1ldmF1bHR2MWIGcHJvdG8z", [file_gamevault_v1_game]);
+  fileDesc("ChlnYW1ldmF1bHQvdjEvbG9va3VwLnByb3RvEgxnYW1ldmF1bHQudjEinwEKDEJhcmNvZGVNYXRjaBILCgNyYXcYASABKAkSDQoFdGl0bGUYAiABKAkSEAoIcGxhdGZvcm0YAyABKAkSDwoHZWRpdGlvbhgEIAEoCRIRCglpbWFnZV91cmwYBSABKAkSEwoLcHJvdmlkZXJfaWQYBiABKAkSKAoGcmVnaW9uGAcgASgOMhguZ2FtZXZhdWx0LnYxLkNvcHlSZWdpb24iewoOR2FtZVN1Z2dlc3Rpb24SDQoFdGl0bGUYASABKAkSEAoIcGxhdGZvcm0YAiABKAkSEQoJY292ZXJfdXJsGAMgASgJEhEKCXRodW1iX3VybBgEIAEoCRINCgVsYWJlbBgFIAEoCRITCgtwcm92aWRlcl9pZBgGIAEoCSIkCgdHYW1lUmVmEgoKAmlkGAEgASgJEg0KBXRpdGxlGAIgASgJIlMKCU93bmVkQ29weRIjCgRnYW1lGAEgASgLMhUuZ2FtZXZhdWx0LnYxLkdhbWVSZWYSDwoHY29weV9pZBgCIAEoCRIQCghwbGF0Zm9ybRgDIAEoCSIpChZJZGVudGlmeUJhcmNvZGVSZXF1ZXN0Eg8KB2JhcmNvZGUYASABKAkiigIKF0lkZW50aWZ5QmFyY29kZVJlc3BvbnNlEg8KB2JhcmNvZGUYASABKAkSJgoFb3duZWQYAiADKAsyFy5nYW1ldmF1bHQudjEuT3duZWRDb3B5EikKBW1hdGNoGAMgASgLMhouZ2FtZXZhdWx0LnYxLkJhcmNvZGVNYXRjaBIxCgtzdWdnZXN0aW9ucxgEIAMoCzIcLmdhbWV2YXVsdC52MS5HYW1lU3VnZ2VzdGlvbhInCghleGlzdGluZxgFIAMoCzIVLmdhbWV2YXVsdC52MS5HYW1lUmVmEhAKCHdhcm5pbmdzGAYgAygJEh0KFXByb3ZpZGVyc191bmF2YWlsYWJsZRgHIAEoCCI2ChNTdWdnZXN0R2FtZXNSZXF1ZXN0Eg0KBXRpdGxlGAEgASgJEhAKCHBsYXRmb3JtGAIgASgJIqMBChRTdWdnZXN0R2FtZXNSZXNwb25zZRIxCgtzdWdnZXN0aW9ucxgBIAMoCzIcLmdhbWV2YXVsdC52MS5HYW1lU3VnZ2VzdGlvbhInCghleGlzdGluZxgCIAMoCzIVLmdhbWV2YXVsdC52MS5HYW1lUmVmEhAKCHdhcm5pbmdzGAMgAygJEh0KFXByb3ZpZGVyc191bmF2YWlsYWJsZRgEIAEoCCIkChNTZWFyY2hUaXRsZXNSZXF1ZXN0Eg0KBXF1ZXJ5GAEgASgJIsQBCgpUaXRsZU1hdGNoEg0KBXRpdGxlGAEgASgJEgwKBHllYXIYAiABKAUSDwoHc3lzdGVtcxgDIAMoCRIRCgl0aHVtYl91cmwYBCABKAkSMgoFbGlua3MYBSADKAsyIy5nYW1ldmF1bHQudjEuVGl0bGVNYXRjaC5MaW5rc0VudHJ5EhMKC3Byb3ZpZGVyX2lkGAYgASgJGiwKCkxpbmtzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJBChRTZWFyY2hUaXRsZXNSZXNwb25zZRIpCgdtYXRjaGVzGAEgAygLMhguZ2FtZXZhdWx0LnYxLlRpdGxlTWF0Y2gynQIKDUxvb2t1cFNlcnZpY2USXgoPSWRlbnRpZnlCYXJjb2RlEiQuZ2FtZXZhdWx0LnYxLklkZW50aWZ5QmFyY29kZVJlcXVlc3QaJS5nYW1ldmF1bHQudjEuSWRlbnRpZnlCYXJjb2RlUmVzcG9uc2USVQoMU3VnZ2VzdEdhbWVzEiEuZ2FtZXZhdWx0LnYxLlN1Z2dlc3RHYW1lc1JlcXVlc3QaIi5nYW1ldmF1bHQudjEuU3VnZ2VzdEdhbWVzUmVzcG9uc2USVQoMU2VhcmNoVGl0bGVzEiEuZ2FtZXZhdWx0LnYxLlNlYXJjaFRpdGxlc1JlcXVlc3QaIi5nYW1ldmF1bHQudjEuU2VhcmNoVGl0bGVzUmVzcG9uc2VCMVovZ2FtZXZhdWx0L2ludGVybmFsL2dlbi9nYW1ldmF1bHQvdjE7Z2FtZXZhdWx0djFiBnByb3RvMw", [file_gamevault_v1_game]);
 
 /**
  * BarcodeMatch is a barcode database's answer for a product.
@@ -308,6 +308,96 @@ export const SuggestGamesResponseSchema: GenMessage<SuggestGamesResponse> = /*@_
   messageDesc(file_gamevault_v1_lookup, 7);
 
 /**
+ * @generated from message gamevault.v1.SearchTitlesRequest
+ */
+export type SearchTitlesRequest = Message<"gamevault.v1.SearchTitlesRequest"> & {
+  /**
+   * What the user has typed so far; the last word may be cut short.
+   *
+   * @generated from field: string query = 1;
+   */
+  query: string;
+};
+
+/**
+ * Describes the message gamevault.v1.SearchTitlesRequest.
+ * Use `create(SearchTitlesRequestSchema)` to create a new message.
+ */
+export const SearchTitlesRequestSchema: GenMessage<SearchTitlesRequest> = /*@__PURE__*/
+  messageDesc(file_gamevault_v1_lookup, 8);
+
+/**
+ * TitleMatch is a game found by a part of its title.
+ *
+ * @generated from message gamevault.v1.TitleMatch
+ */
+export type TitleMatch = Message<"gamevault.v1.TitleMatch"> & {
+  /**
+   * @generated from field: string title = 1;
+   */
+  title: string;
+
+  /**
+   * Year of the first release; 0 when unknown.
+   *
+   * @generated from field: int32 year = 2;
+   */
+  year: number;
+
+  /**
+   * Game Vault system names the game came out on; empty when unknown.
+   *
+   * @generated from field: repeated string systems = 3;
+   */
+  systems: string[];
+
+  /**
+   * A small image, to load through the image proxy.
+   *
+   * @generated from field: string thumb_url = 4;
+   */
+  thumbUrl: string;
+
+  /**
+   * Store links to create the game with (LinkStore.key → id).
+   *
+   * @generated from field: map<string, string> links = 5;
+   */
+  links: { [key: string]: string };
+
+  /**
+   * @generated from field: string provider_id = 6;
+   */
+  providerId: string;
+};
+
+/**
+ * Describes the message gamevault.v1.TitleMatch.
+ * Use `create(TitleMatchSchema)` to create a new message.
+ */
+export const TitleMatchSchema: GenMessage<TitleMatch> = /*@__PURE__*/
+  messageDesc(file_gamevault_v1_lookup, 9);
+
+/**
+ * @generated from message gamevault.v1.SearchTitlesResponse
+ */
+export type SearchTitlesResponse = Message<"gamevault.v1.SearchTitlesResponse"> & {
+  /**
+   * Closest titles first. Providers that fail or are slow are left out.
+   *
+   * @generated from field: repeated gamevault.v1.TitleMatch matches = 1;
+   */
+  matches: TitleMatch[];
+};
+
+/**
+ * Describes the message gamevault.v1.SearchTitlesResponse.
+ * Use `create(SearchTitlesResponseSchema)` to create a new message.
+ */
+export const SearchTitlesResponseSchema: GenMessage<SearchTitlesResponse> = /*@__PURE__*/
+  messageDesc(file_gamevault_v1_lookup, 10);
+
+/**
  * LookupService identifies physical games from their barcode or title, for quick registration.
  * Saving is done with GameService (CreateGame / AddCopy with the barcode in CopyDetails).
  *
@@ -329,6 +419,16 @@ export const LookupService: GenService<{
     methodKind: "unary";
     input: typeof SuggestGamesRequestSchema;
     output: typeof SuggestGamesResponseSchema;
+  },
+  /**
+   * SearchTitles proposes games while the user types a title.
+   *
+   * @generated from rpc gamevault.v1.LookupService.SearchTitles
+   */
+  searchTitles: {
+    methodKind: "unary";
+    input: typeof SearchTitlesRequestSchema;
+    output: typeof SearchTitlesResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_gamevault_v1_lookup, 0);

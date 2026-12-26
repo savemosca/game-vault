@@ -59,6 +59,9 @@ const (
 // fakeIGDB reproduces Twitch's token endpoint and IGDB's API: tokens it issued work until revoked,
 // queries are answered from games keyed by what the body asks for.
 type fakeIGDB struct {
+	// titles is the answer to a search by a part of the title.
+	titles string
+
 	srv *httptest.Server
 
 	mu sync.Mutex
@@ -211,6 +214,8 @@ func (f *fakeIGDB) serve(w http.ResponseWriter, r *http.Request) {
 	}
 
 	switch {
+	case endpoint == "games" && strings.Contains(string(body), "sort total_rating_count desc"):
+		w.Write([]byte(f.titles))
 	case endpoint == "games" && strings.Contains(string(body), "sort hypes desc"):
 		w.Write([]byte(f.anticipated))
 	case endpoint == "games" && strings.Contains(string(body), "sort first_release_date asc"):
